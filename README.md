@@ -2,7 +2,7 @@
 
 Proyecto integrador de primer nivel · Lógica de Programación · UIDE · Paralelo C
 
-Juego por turnos para dos jugadores con modo local y, más adelante, modo multijugador cliente-servidor en red LAN.
+Juego por turnos para dos jugadores con modo local y modo multijugador cliente-servidor en red LAN.
 
 ## Integrantes
 
@@ -12,24 +12,41 @@ Juego por turnos para dos jugadores con modo local y, más adelante, modo multij
 
 ## Cómo ejecutarlo
 
-Requiere Python 3. Desde la carpeta del repositorio:
+En Windows, con Python 3.14, ejecuta estos comandos desde la carpeta del proyecto:
 
+```powershell
+py -3.14 -m pip install pygame-ce
+py -3.14 juego.py
 ```
-python juego.py          (menú)
-python game_logic.py     (validación de la jugada y fin de la partida)
-```
+
+### Partida LAN
+
+1. Conecta los dos equipos al mismo router. En el primer equipo, elige **Crear partida en red**.
+2. En el segundo, elige **Unirse a partida** y escribe la IPv4 que muestra el servidor.
+3. Cada jugador elige una columna para su nave y confirma con Enter. Luego se alternan los disparos.
+4. Para comprobar la desconexión, cierra la ventana del cliente durante una partida. El servidor debe mostrar «El rival se desconectó».
+
+El servidor escucha en el puerto TCP 5555. Si Windows solicita permiso para Python en el equipo servidor, permite el acceso en redes privadas.
+
+### Prueba del protocolo en una sola PC
+
+Primero ejecuta `py -3.14 prueba_red.py vistas`. Después ejecuta `py -3.14 prueba_red.py servidor` en una terminal y `py -3.14 prueba_red.py cliente` en otra. La prueba comprueba diez mensajes en cada sentido, fragmentación de líneas y cierre de la conexión.
 
 ## Estructura del repositorio
 
-| Archivo | Qué hace | Estado |
-|---|---|---|
-| `juego.py` | Menú que se repite hasta «Salir» (parte de DF1) | Terminado |
-| `game_logic.py` | Validación de la jugada (DF2) y fin de la partida (DF3) | Terminado |
-| `server.py` | Servidor del Jugador 1 (TCP, puerto 5000), se programa en la Fase 4 | Pendiente |
-| `client.py` | Cliente del Jugador 2, se conecta al servidor, se programa en la Fase 4 | Pendiente |
-| `diseno/` | Diagramas `.rap` de la Fase 2 | Subido |
+| Archivo | Función |
+|---|---|
+| `juego.py` | Menú y partida local contra el CPU |
+| `game_logic.py` | Validación de jugadas, turnos y fin de partida |
+| `ui.py` | Dibujo y controles con Pygame |
+| `server.py` | Partida LAN y validación de las jugadas del cliente |
+| `client.py` | Conexión, envío de jugadas y dibujo del estado recibido |
+| `red.py` y `prueba_red.py` | Protocolo TCP y prueba de consola |
+| `diseno/` | Diagramas de RAPTOR |
 
-## Del diseño al código
+## Del diseño al código de la Fase 3
+
+Las referencias de esta tabla corresponden a la versión de consola de esa fase.
 
 | Diagrama de la Fase 2 | Archivo y líneas | Qué cambió al traducirlo |
 |---|---|---|

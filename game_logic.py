@@ -1,69 +1,119 @@
-# game_logic.py · Space Waze
-# DF2 Validación de la jugada (RF-04, RF-06, RF-07, RF-09) y DF3 Fin de la partida (RF-08, RF-11)
+"""Reglas de DF2 (validación) y DF3 (fin de partida) de Space Waze."""
 
-# ---------- DF2: Validación de la jugada ----------
+import random
 
-# Estado de ejemplo (Igual que en Raptor)
-turno = 1
-nave_j1 = 2
-nave_j2 = 4
-eleccion = 0
-entrada = -1
+NUM_POSICIONES = 5
+TIEMPO_TURNO = 10
 
-# RF-04: muestra de quién es el turno y el tiempo
-print(
-    f"Turno del Jugador {turno}: tienes 10 segundos. Elige un espacio del 1 al 5 (0 = se acabó el tiempo)."
-)
 
-# RF-06: el jugador puede cambiar su elección mientras hay tiempo
-# RF-07: se ignoran los valores inválidos (por formato y fuera de rango)
-# Escribir 0 = se acabó el tiempo y termina el bucle
+def crear_estado():
+    return {
+        "fase": "colocar", "turno": 1, "ronda": 1, "ganador": 0,
+        "naves": {1: 0, 2: 0}, "disparos": {1: [], 2: []},
+        "ultimo": None, "total_disparos": 0,
+    }
 
-while entrada != 0:
-    texto = input(f"Jugador {turno}, elige un espacio: ")
 
-    # RF-07: validación por formato (letras, decimales o vacío no son válidos)
-    if texto.isdigit():
-        entrada = int(texto)
+def convertir_jugada(eleccion):
+    if type(eleccion) is int:
+        return eleccion
+    if isinstance(eleccion, str) and eleccion in ("0", "1", "2", "3", "4", "5"):
+        return int(eleccion)
+    return -1
+
+
+def validar_posicion(eleccion):
+    if 1 <= convertir_jugada(eleccion) <= NUM_POSICIONES:
+        return [True, ""]
+    return [False, "Elige una columna del 1 al 5"]
+
+
+def validar_seleccion(eleccion, disparos):
+    valida, mensaje = validar_posicion(eleccion)
+    if not valida:
+        return [False, mensaje]
+    if convertir_jugada(eleccion) in disparos:
+        return [False, "Ya disparaste a esa columna"]
+    return [True, ""]
+
+
+def colocar_nave(estado, jugador, eleccion):
+    if estado["fase"] != "colocar" or estado["naves"][jugador]:
+        return [False, "Ya se colocó tu nave"]
+    valida, mensaje = validar_posicion(eleccion)
+    if not valida:
+        return [False, mensaje]
+    estado["naves"][jugador] = convertir_jugada(eleccion)
+    if all(estado["naves"].values()):
+        estado["fase"] = "disparo"
+    return [True, ""]
+
+
+def validar_disparo(estado, jugador, eleccion):
+    if estado["fase"] != "disparo" or estado["turno"] != jugador:
+        return [False, "Todavía no es tu turno"]
+    if convertir_jugada(eleccion) == 0:
+        return [True, ""]
+    return validar_seleccion(eleccion, estado["disparos"][jugador])
+
+
+def procesar_disparo(estado, jugador, eleccion):
+    valido, mensaje = validar_disparo(estado, jugador, eleccion)
+    if not valido:
+        return [False, mensaje]
+
+    rival = 3 - jugador
+    columna = convertir_jugada(eleccion)
+    acierto = columna != 0 and columna == estado["naves"][rival]
+    if columna != 0:
+        estado["disparos"][jugador].append(columna)
+    estado["ultimo"] = {"jugador": jugador, "columna": columna, "acierto": acierto}
+    estado["total_disparos"] += 1
+
+    if acierto:
+        estado["ganador"] = jugador
+        estado["fase"] = "fin"
     else:
-        entrada = -1
+        estado["turno"] = rival
+        if jugador == 2:
+            estado["ronda"] += 1
+    return [True, ""]
 
-    # RF-06, RF-07: validación por las reglas (solo espacios del 1 al 5)
-    if entrada >= 1 and entrada <= 5:
-        eleccion = entrada
-        print(f"Objetivo: espacio {eleccion}")
-    elif entrada != 0:
-        print("Elige un espacio del 1 al 5")
 
-# RF-09: si no eligió ningún espacio válido, se acabó el tiempo y pierde el turno
-if eleccion == 0:
-    print("Tiempo agotado: pierdes el turno.")
-else:
-    print(f"Disparo del Jugador {turno} al espacio {eleccion}")
+def vista_para(estado, jugador):
+    rival = 3 - jugador
+    fase = estado["fase"]
+    ultimo = estado["ultimo"]
+    return {
+        "jugador": jugador, "fase": fase,
+        "mi_turno": fase == "disparo" and estado["turno"] == jugador,
+        "mi_nave": estado["naves"][jugador],
+        "nave_rival": estado["naves"][rival] if fase == "fin" else 0,
+        "ronda": estado["ronda"], "total_disparos": estado["total_disparos"],
+        "ganador": estado["ganador"],
+        "mis_disparos": estado["disparos"][jugador].copy(),
+        "disparos_rival": estado["disparos"][rival].copy(),
+        "ultimo": ultimo.copy() if ultimo is not None else None,
+    }
 
-# ---------- DF3: Fin de la partida ----------
-# Usa el estado que dejó DF2 (turno, nave_j1, nave_j2 y eleccion)
-ganador = 0
 
-# La variable turno define quién es el rival
-if turno == 1:
-    nave_rival = nave_j2
-    rival = 2
-else:
-    nave_rival = nave_j1
-    rival = 1
+def tiempo_restante(milisegundos):
+    return max(0, TIEMPO_TURNO - milisegundos / 1000)
 
-# RF-08: si el disparo coincide con la nave rival, el que acierta gana
-if eleccion != 0 and eleccion == nave_rival:
-    print("¡Acierto! El Jugador " + str(turno) + " destruyó la nave del Jugador " + str(rival) + ".")
-    ganador = turno
-else:
-    print("Fallo: el disparo del Jugador " + str(turno) + " no dio en la nave del Jugador " + str(rival) + ".")
 
-# RF-08: decide el ganador · RF-11: no existe empate, si nadie acierta la partida continúa
-if ganador == 1:
-    print("Gana el Jugador 1. Fin del juego.")
-elif ganador == 2:
-    print("Gana el Jugador 2. Fin del juego.")
-else:
-    print("No hay empate en Space Waze: la partida continúa.")
+def turno_terminado(milisegundos):
+    return tiempo_restante(milisegundos) == 0
+
+
+def elegir_posicion_cpu():
+    return random.randint(1, NUM_POSICIONES)
+
+
+def elegir_disparo_cpu(estado, jugador):
+    disparos = estado["disparos"][jugador]
+    disponibles = [columna for columna in range(1, NUM_POSICIONES + 1) if columna not in disparos]
+    return random.choice(disponibles) if disponibles else 0
+
+
+def mensaje_final(ganador, jugador):
+    return "¡Ganaste!" if ganador == jugador else "Perdiste"
