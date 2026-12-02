@@ -1,0 +1,4 @@
+__pycache__/
+.vscode/
+prueba_ui.py
+*.zip

@@ -1,67 +1,248 @@
-# SPACEWAZE
+# SPACE WAZE
 
-Proyecto integrador de primer nivel · Lógica de Programación · UIDE · Paralelo C
+Proyecto integrador de primer nivel · Lógica de Programación e Introducción a las Redes de Datos · UIDE · Paralelo C · **Equipo Nova**
 
-Juego por turnos para dos jugadores con modo local y, más adelante, modo multijugador cliente-servidor en red LAN.
+Juego de naves por turnos para dos jugadores, hecho en Python con pygame. Cada
+jugador esconde su nave en uno de 5 espacios y dispara por turnos a la zona del
+rival. Gana el primero que acierta. Así ya no hace falta jugar con papel y lápiz,
+nadie discute si un disparo acertó y nadie puede espiar la nave del otro.
 
 ## Integrantes
 
-- Jhair Celi
-- José Paredes
-- Dennis Toapanta
+| Integrante | Parte |
+|---|---|
+| José Paredes | Interfaz con pygame y modo local (`ui.py`, `juego.py`) |
+| Jhair Celi | Modo multijugador por sockets (`red.py`, `server.py`, `client.py`) |
+| Dennis Toapanta | Lógica del juego, pruebas, sprites y README (`game_logic.py`, `tests/`, `assets/`) |
 
 ## Cómo ejecutarlo
 
-Requiere Python 3. Desde la carpeta del repositorio:
+Necesitas Python 3.10 o superior. Abre la carpeta del proyecto en la terminal.
 
 ```
-python juego.py          (menú)
-python game_logic.py     (validación de la jugada y fin de la partida)
+py -m pip install -r requirements.txt   (instala pygame-ce)
+py juego.py                             (juego con gráficos y menú)
+py demo_consola.py                      (demo por consola contra la CPU)
+py -m unittest -v                       (pruebas de game_logic.py)
 ```
 
-## Estructura del repositorio
+Usamos **pygame-ce** porque el pygame original no se instala en Python 3.14.
+En el código se importa igual: `import pygame`.
 
-| Archivo | Qué hace | Estado |
+Si tu Windows reconoce el comando `python`, puedes usarlo en lugar de `py`.
+
+### Modo multijugador (2 PC en la misma red LAN)
+
+1. En la PC 1: `py juego.py` → **Crear partida en red**. La pantalla muestra la IP.
+2. En la PC 2: `py juego.py` → **Unirse a partida** → escribir la IP de la PC 1.
+3. Si Windows pregunta, permitir Python en el firewall (puerto **5555/TCP**).
+
+## Controles
+
+| Acción | Juego con gráficos (`juego.py`) | Demo de consola |
 |---|---|---|
-| `juego.py` | Menú que se repite hasta «Salir» (parte de DF1) | Terminado |
-| `game_logic.py` | Validación de la jugada (DF2) y fin de la partida (DF3) | Terminado |
-| `server.py` | Servidor del Jugador 1 (TCP, puerto 5000), se programa en la Fase 4 | Pendiente |
-| `client.py` | Cliente del Jugador 2, se conecta al servidor, se programa en la Fase 4 | Pendiente |
-| `diseno/` | Diagramas `.rap` de la Fase 2 | Subido |
+| Elegir espacio | Teclas `1`–`5`, flechas ← →, o clic en la columna | Escribir `1`–`5` + `Enter` |
+| Confirmar (colocar nave o disparar ya) | `Enter` o `Espacio` | `Enter` |
+| Perder el turno | Dejar pasar los 10 segundos | Escribir `0` + `Enter` |
+| Jugar otra vez | `R` | — |
+| Volver al menú / salir | `Esc` | `Ctrl + C` |
 
-## Del diseño al código
+## Reglas
 
-| Diagrama de la Fase 2 | Archivo y líneas | Qué cambió al traducirlo |
+1. El tablero tiene **5 espacios** (`NUM_POSICIONES = 5`).
+2. Cada jugador coloca **una nave** en un espacio secreto de **su propia zona**.
+   Las dos naves pueden estar en el mismo número de columna, porque están en
+   zonas distintas. Así el juego nunca revela dónde está la nave del rival.
+3. Los jugadores disparan **por turnos** y empieza el Jugador 1.
+4. Cada turno dura **10 segundos** (`TIEMPO_TURNO = 10`). Se dispara la última
+   columna elegida. Si no se eligió ninguna, el jugador pierde el turno.
+5. Si un jugador dispara a un espacio que ya usó, el disparo no vale y no gasta
+   el turno. Lo mismo pasa con letras o números fuera de 1–5.
+6. **Gana el primero que acierta** el espacio de la nave del otro. La partida
+   termina en ese momento.
+7. **No hay empate**: el que acierta primero gana y los espacios no se repiten,
+   así que siempre gana el Jugador 1 o el Jugador 2.
+
+## Estructura del estado
+
+El estado de la partida es **un diccionario** que crea `crear_estado()`:
+
+| Clave | Al inicio | Qué guarda |
 |---|---|---|
-| DF1 Partida completa (solo el menú) | `juego.py`, líneas 1-40 | El Loop de RAPTOR (sale cuando `opcion = 3`) pasó a ser un `while opcion != 3`. La validación de la opción revisa el texto con `not in ("1", "2", "3")` antes de convertirlo con `int()`, para que una letra no haga caer el programa. El texto del menú se guardó en una variable para no repetirlo. Las opciones 1 y 2 por ahora solo muestran un mensaje; la partida completa y la conexión se programan en la Fase 4. |
-| DF2 Validación de la jugada | `game_logic.py`, líneas 1-42 | El Loop de RAPTOR (sale cuando `entrada = 0`) pasó a ser un `while entrada != 0`. Se agregó `isdigit()` para que letras o decimales no hagan caer el programa (validación por formato), porque `input` devuelve texto. El lado «No» del rombo pasó a `elif entrada != 0` para que el 0 termine el bucle sin mostrar error. La concatenación con `+` pasó a f-strings. |
-| DF3 Fin de la partida | `game_logic.py`, líneas 44-69 | Ya no usa su propio estado de ejemplo: toma `turno`, las naves y `eleccion` de DF2. El rombo `turno = 1` pasó a `if/else` para identificar al rival y su nave. La condición de acierto se tradujo a `eleccion != 0 and eleccion == nave_rival`. Los dos rombos finales pasaron a un solo `if/elif/else`: gana el Jugador 1, gana el Jugador 2 o la partida continúa. Según el RF-11 no existe empate, así que ese caso queda en el `else`. |
+| `"fase"` | `"colocar"` | `"colocar"`, `"disparo"` o `"fin"` |
+| `"turno"` | `1` | Jugador al que le toca (1 o 2) |
+| `"ronda"` | `1` | Número de ronda |
+| `"ganador"` | `0` | 1, 2 o 0 si la partida sigue |
+| `"naves"` | `[0, 0]` | Espacio de la nave de cada jugador (0 = sin colocar) |
+| `"disparos"` | `[[], []]` | Espacios que ya disparó cada jugador |
+| `"ultimo"` | `None` | `{"jugador", "columna", "acierto"}` del último disparo |
+| `"total_disparos"` | `0` | Cuántos disparos hubo (sirve para animar cada uno) |
 
-## Video explicativo
+Ejemplo: el Jugador 1 disparó al 3 y falló, el Jugador 2 disparó al 1 y falló,
+y vuelve a tirar el Jugador 1 en la ronda 2:
 
-(https://drive.google.com/file/d/1wq2PpJRVtc6BEGAtDl3wDdVhbjhv1FDw/view?usp=sharing)
+```python
+{"fase": "disparo", "turno": 1, "ronda": 2, "ganador": 0,
+ "naves": [3, 5], "disparos": [[3], [1]],
+ "ultimo": {"jugador": 2, "columna": 1, "acierto": False}, "total_disparos": 2}
+```
+
+La interfaz y la red **no leen el estado completo**: usan `vista_para(estado, jugador)`,
+que devuelve solo lo que ese jugador puede ver. La nave rival vale 0 hasta el final.
+
+## Funciones
+
+DF1 = partida, DF2 = validación de la jugada, DF3 = fin de la partida (diagramas RAPTOR de la Fase 2).
+
+### Lógica: `game_logic.py` (sin `input` ni `print`)
+
+| Función | Recibe | Devuelve | Diagrama |
+|---|---|---|---|
+| `crear_estado` | — | diccionario de estado | DF1 |
+| `rival` | jugador (1 o 2) | 2 o 1 | DF3 |
+| `convertir_jugada` | valor | entero (0 si no sirve) | DF2 |
+| `es_turno_perdido` | valor | `True` si es 0 o `None` | DF2 |
+| `validar_posicion` | valor | `[True/False, mensaje]` | DF2 |
+| `validar_seleccion` | valor, usadas | `[True/False, mensaje]` | DF2 |
+| `validar_disparo` | estado, jugador, valor | `[True/False, mensaje]` | DF2 |
+| `colocar_nave` | estado, jugador, valor | `[True/False, mensaje]` | DF1 |
+| `procesar_disparo` | estado, jugador, valor | `{"valido", "columna", "acierto", "mensaje"}` | DF2 y DF3 |
+| `avanzar_turno` | estado | nada (cambia el estado) | DF1 |
+| `determinar_ganador` | estado | 1, 2 o 0 | DF3 |
+| `describir_disparo` | acierto, columna | texto | DF3 |
+| `mensaje_final` | ganador, jugador | `"¡GANASTE!"` o `"PERDISTE"` | DF3 |
+| `tiempo_restante` | milisegundos del turno | segundos que quedan | DF1 |
+| `turno_terminado` | milisegundos del turno | `True` o `False` | DF1 |
+| `columnas_disponibles` | estado, jugador | lista de espacios | DF2 |
+| `elegir_posicion_cpu` | — | espacio al azar | DF1 |
+| `elegir_disparo_cpu` | estado, jugador | espacio libre al azar | DF1 |
+| `vista_para` | estado, jugador | diccionario con lo que ve el jugador | DF1 y DF3 |
+| `tablero_rival` | estado, jugador | lista de valores `V_...` | DF3 |
+
+### Interfaz: `ui.py` y `juego.py`
+
+| Función | Archivo | Recibe | Devuelve |
+|---|---|---|---|
+| `iniciar_ventana` | `ui.py` | — | pantalla de pygame |
+| `cargar_imagen` / `cargar_recursos` | `ui.py` | nombre del archivo / — | imagen / llena `IMAGENES` y `FUENTES` |
+| `escribir` | `ui.py` | pantalla, texto, fuente, color, centro | — (dibuja) |
+| `crear_estrellas` / `mover_estrellas` / `dibujar_estrellas` | `ui.py` | cantidad / estrellas, dt / pantalla, estrellas | lista de estrellas / — / — |
+| `rect_columna` / `columna_en_punto` | `ui.py` | zona, columna / zona, punto | rectángulo / columna (0 si es fuera) |
+| `dibujar_zona` | `ui.py` | pantalla, zona, título, color, activa | — (dibuja) |
+| `crear_efecto` / `actualizar_efectos` / `dibujar_efectos` | `ui.py` | datos del efecto / efectos, dt / pantalla, efectos | efecto / lista nueva de efectos vivos / — |
+| `lanzar_disparo` | `ui.py` | efectos, vista | — (agrega el láser) |
+| `crear_boton` / `boton_presionado` | `ui.py` | texto, opción, x, y / evento, botón | botón / `True` o `False` |
+| `leer_eleccion` / `es_confirmar` | `ui.py` | evento, zona, selección / evento | elección sin validar / `True` o `False` |
+| `crear_turno` / `reiniciar_turno` / `turno_listo` | `ui.py` | — / turno, vista / turno, vista | diccionario del turno / — / `True` o `False` |
+| `aplicar_validacion` / `avisar` | `ui.py` | turno, resultado, elección / turno, mensaje | — (cambia el turno) |
+| `dibujar_partida` | `ui.py` | pantalla, vista, turno, segundos, efectos, ayuda, texto_fin | — (dibuja todo el tablero) |
+| `menu_principal` | `juego.py` | pantalla, reloj, estrellas | opción elegida |
+| `jugar_local` | `juego.py` | pantalla, reloj, estrellas | `"otra"` o `"menu"` |
+| `main` | `juego.py` | — | — (arranca el juego) |
+
+### Red: `red.py`, `server.py` y `client.py`
+
+| Función | Archivo | Recibe | Devuelve |
+|---|---|---|---|
+| `enviar` / `recibir` | `red.py` | conexión, texto / conexión, pendiente | `True` o `False` / `[mensajes, pendiente, conectado]` |
+| `vista_a_texto` / `texto_a_vista` | `red.py` | vista / texto | texto / vista |
+| `obtener_ip_local` | `red.py` | — | IP de la PC |
+| `crear_socket` / `esperar_conexion` | `server.py` | — / socket | socket servidor / conexión o `None` |
+| `recibir_jugada` / `procesar_resultado` / `enviar_resultado` | `server.py` | conexión / estado, mensaje / conexión, estado | mensajes / error o `""` / — |
+| `conectarse_al_servidor` / `enviar_jugada` | `client.py` | IP / conexión, tipo, valor | conexión o `None` / `True` o `False` |
+| `recibir_resultado` / `mostrar_resultado` | `client.py` | conexión / pantalla y vista | mensajes / — (dibuja) |
+| `ejecutar` | `server.py` y `client.py` | pantalla, reloj, estrellas | — |
+
+Protocolo (texto, una línea por mensaje): el cliente envía `POS,3` o
+`DISPARO,4` (`DISPARO,0` = se acabó el tiempo). El servidor responde
+`ESTADO,...` con la vista del cliente o `ERROR,mensaje`. El servidor usa las
+mismas funciones de `game_logic.py` que el modo local.
+
+## Pruebas
+
+Las pruebas están en `tests/test_game_logic.py` y se ejecutan con `py -m unittest -v`.
+
+| Caso | Prueba |
+|---|---|
+| Valores inválidos `"a"`, `""`, `"2.5"`, `"-1"`, `0`, `6` | `TestValidacion` y `TestConversion` |
+| Espacio repetido | `test_validar_seleccion_repetida` y `test_no_permite_repetir_disparo` |
+| Texto inválido al disparar no gasta el turno | `test_disparo_con_texto_invalido_no_gasta_turno` |
+| Disparar fuera de turno | `test_no_se_puede_disparar_fuera_de_turno` |
+| Disparar antes de colocar las naves | `test_no_se_puede_disparar_antes_de_colocar` |
+| Las naves pueden coincidir sin revelar nada | `test_naves_pueden_estar_en_la_misma_columna` |
+| El Jugador 1 acierta en su primer disparo y gana | `test_jugador1_gana_en_el_primer_disparo` |
+| El Jugador 2 gana después de que el 1 falla | `test_jugador2_gana_tras_fallo_del_1` |
+| Turno perdido con 0 | `test_turno_perdido_con_cero` |
+| 500 partidas CPU contra CPU, siempre con ganador | `test_500_partidas_cpu_siempre_terminan` |
+| `vista_para` oculta la nave rival y trae todas las claves | `TestVista` |
+| Tiempo del turno | `TestTiempo` |
+
+Resultado esperado:
+
+```
+Ran 29 tests in 0.01s
+
+OK
+```
+
+## Sprites
+
+Están en `assets/sprites/`. Se dibujaron en 16×16 en Piskel y se exportaron
+como PNG de 64×64. Los nombres no se cambian porque `ui.py` los carga por nombre.
+
+| Archivo | Para qué sirve |
+|---|---|
+| `nave_jugador.png` | Nave azul, apuntando hacia arriba |
+| `nave_rival.png` | Nave roja, apuntando hacia abajo |
+| `laser.png` | El disparo |
+| `mira.png` | Marca el espacio elegido |
+| `fallo.png` | La X gris de un disparo fallido |
+| `icono.png` | Ícono de la ventana |
+| `explosion_0.png` … `explosion_5.png` | La explosión: el círculo crece y pasa de amarillo a gris |
+
+## Cambios desde la Fase 3
+
+- `game_logic.py` ya no tiene `input()` ni `print()`: son funciones que reciben
+  datos y devuelven resultados, y `juego.py` las importa.
+- El estado ya no son variables sueltas: es un solo diccionario.
+- La validación revisa primero el formato y después el rango del 1 al 5.
+- Se agregó el tiempo del turno (10 s) y la regla de perder el turno.
+- Se agregó `vista_para`, que esconde la nave rival hasta el final.
+- Las naves pueden estar en el mismo número de columna, para no revelar la del rival.
+- Interfaz gráfica con pygame-ce: menú, sprites, láser, explosión animada y barra de tiempo.
+- Modo multijugador cliente-servidor con sockets TCP.
+- Se agregaron 29 pruebas automáticas y la demo de consola.
+
+## Video de avance
+
+[Ver el video en Google Drive](https://drive.google.com/file/d/1wq2PpJRVtc6BEGAtDl3wDdVhbjhv1FDw/view?usp=sharing)
 
 ## Licencia
 
-Este proyecto se distribuye bajo la licencia MIT. El texto completo está en el archivo `LICENSE`.
+Este proyecto se distribuye bajo la licencia MIT. El texto completo está en el
+archivo `LICENSE`.
 
 ## Declaración de autoría
 
-## Declaración de autoría
-
-Declaramos que el código de este repositorio (`juego.py`, `game_logic.py`, `server.py` y `client.py`) y los diagramas de la carpeta `diseno/` fueron hechos por los integrantes del Equipo Nova: Jhair Celi, José Paredes y Dennis Toapanta. Usamos una herramienta de IA como apoyo, como se detalla en la sección «Uso de IA»: revisamos todo lo que nos sugirió, lo ajustamos a nuestro diseño de la Fase 2 y ejecutamos el código para comprobar que funciona. Los recursos de terceros que usamos están citados en la sección «Créditos».
+El diseño del juego, las reglas y los diagramas de la carpeta `diseno/` son del
+Equipo Nova (Jhair Celi, José Paredes y Dennis Toapanta). Usamos herramientas de
+IA como apoyo, como se explica en «Uso de IA». Revisamos todo lo que generaron,
+lo ajustamos a nuestro diseño de la Fase 2 y ejecutamos el código para comprobar
+que funciona. Cada integrante puede explicar su parte.
 
 ## Créditos
 
-| Recurso (código, librería, imagen…) | Autor o fuente | Dónde se usa | Licencia |
+| Recurso | Autor o fuente | Dónde se usa | Licencia |
 |---|---|---|---|
-| Python 3 (sin librerías externas) | Python Software Foundation | Todo el código | PSF License |
-| RAPTOR | Martin C. Carlisle | Diagramas de la carpeta `diseno/` | Uso libre |
-
-No se usó código, imágenes ni librerías de terceros.
+| Python 3 | Python Software Foundation | Todo el código | PSF License |
+| pygame-ce | pygame community | Gráficos del juego | LGPL |
+| RAPTOR | Martin C. Carlisle | Diagramas de `diseno/` | Uso libre |
+| Piskel | Piskel | Edición de los sprites | Apache 2.0 |
+| Sprites de `assets/sprites/` | Equipo Nova | Naves, láser, mira, fallo, ícono y explosión | Propios del proyecto |
 
 ### Uso de IA
 
-| Herramienta | Para qué la usamos | Qué revisamos o cambiamos nosotros |
+| Herramienta | Para qué la usamos | Qué hicimos nosotros |
 |---|---|---|
-| Claude (Anthropic) | Como tutor para guiar la traducción de DF2 a Python, revisar el código, armar los comentarios de RF de `juego.py` y `game_logic.py` y los comentarios de `server.py` y `client.py`, revisar este README y editar el video (unir las partes, intro, cierre, transiciones y nivel de audio). | Escribimos el código de `juego.py` y `game_logic.py`, elegimos los nombres de variables siguiendo los diagramas, hicimos las pruebas de escritorio y ejecutamos el código. Grabamos las explicaciones del video. Ajustamos los comentarios y el README a nuestra versión final. |
+| Claude (Anthropic) | Propuso la división del trabajo y la estructura de archivos. Generó una primera versión del código de `ui.py` y `juego.py`, y adaptó `game_logic.py`, las pruebas y este README al estado con diccionarios. También ayudó a resolver la instalación de pygame-ce. | Revisamos y probamos todo el código, lo ajustamos a nuestros diagramas, jugamos partidas completas para comprobarlo y grabamos el video. |
+| Asistente de IA (OpenCode) | Apoyo en la Fase 3 para pasar la lógica a funciones, escribir las pruebas y ordenar el README. | Comprobamos los nombres y mensajes con los diagramas `.rap` y ejecutamos las pruebas hasta verlas todas en `ok`. |
