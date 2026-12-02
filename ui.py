@@ -28,7 +28,9 @@ COLORES = {
 ZONA_RIVAL = pygame.Rect(75, 78, 750, 210)     # arriba
 ZONA_PROPIA = pygame.Rect(75, 362, 750, 210)   # abajo
 
-CARPETA_SPRITES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "sprites")
+# Si el juego corre como .exe (PyInstaller), los archivos están en sys._MEIPASS
+CARPETA_BASE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+CARPETA_SPRITES = os.path.join(CARPETA_BASE, "assets", "sprites")
 ARCHIVOS = {
     "nave": "nave_jugador.png",
     "nave_rival": "nave_rival.png",

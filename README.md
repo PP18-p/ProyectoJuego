@@ -92,73 +92,81 @@ que devuelve solo lo que ese jugador puede ver. La nave rival vale 0 hasta el fi
 
 ## Funciones
 
-DF1 = partida, DF2 = validación de la jugada, DF3 = fin de la partida (diagramas RAPTOR de la Fase 2).
+DF1 = partida, DF2 = validación de la jugada, DF3 = fin de la partida (diagramas RAPTOR de la carpeta `diseno/`). Las funciones marcadas con «— (Redes)» solo manejan la comunicación y no corresponden a un diagrama de Lógica.
 
-### Lógica: `game_logic.py` (sin `input` ni `print`)
+### Lógica del juego
 
-| Función | Recibe | Devuelve | Diagrama |
-|---|---|---|---|
-| `crear_estado` | — | diccionario de estado | DF1 |
-| `rival` | jugador (1 o 2) | 2 o 1 | DF3 |
-| `convertir_jugada` | valor | entero (0 si no sirve) | DF2 |
-| `es_turno_perdido` | valor | `True` si es 0 o `None` | DF2 |
-| `validar_posicion` | valor | `[True/False, mensaje]` | DF2 |
-| `validar_seleccion` | valor, usadas | `[True/False, mensaje]` | DF2 |
-| `validar_disparo` | estado, jugador, valor | `[True/False, mensaje]` | DF2 |
-| `colocar_nave` | estado, jugador, valor | `[True/False, mensaje]` | DF1 |
-| `procesar_disparo` | estado, jugador, valor | `{"valido", "columna", "acierto", "mensaje"}` | DF2 y DF3 |
-| `avanzar_turno` | estado | nada (cambia el estado) | DF1 |
-| `determinar_ganador` | estado | 1, 2 o 0 | DF3 |
-| `describir_disparo` | acierto, columna | texto | DF3 |
-| `mensaje_final` | ganador, jugador | `"¡GANASTE!"` o `"PERDISTE"` | DF3 |
-| `tiempo_restante` | milisegundos del turno | segundos que quedan | DF1 |
-| `turno_terminado` | milisegundos del turno | `True` o `False` | DF1 |
-| `columnas_disponibles` | estado, jugador | lista de espacios | DF2 |
-| `elegir_posicion_cpu` | — | espacio al azar | DF1 |
-| `elegir_disparo_cpu` | estado, jugador | espacio libre al azar | DF1 |
-| `vista_para` | estado, jugador | diccionario con lo que ve el jugador | DF1 y DF3 |
-| `tablero_rival` | estado, jugador | lista de valores `V_...` | DF3 |
+| Función | Archivo | Recibe | Devuelve | Diagrama de la Fase 2 |
+|---|---|---|---|---|
+| `crear_estado` | `game_logic.py` | — | diccionario de estado | DF1 |
+| `rival` | `game_logic.py` | jugador (1 o 2) | 2 o 1 | DF3 |
+| `convertir_jugada` | `game_logic.py` | valor | entero (0 si no sirve) | DF2 |
+| `es_turno_perdido` | `game_logic.py` | valor | `True` si es 0 o `None` | DF2 |
+| `validar_posicion` | `game_logic.py` | valor | `[True/False, mensaje]` | DF2 |
+| `validar_seleccion` | `game_logic.py` | valor, usadas | `[True/False, mensaje]` | DF2 |
+| `validar_disparo` | `game_logic.py` | estado, jugador, valor | `[True/False, mensaje]` | DF2 |
+| `colocar_nave` | `game_logic.py` | estado, jugador, valor | `[True/False, mensaje]` | DF1 |
+| `procesar_disparo` | `game_logic.py` | estado, jugador, valor | `{"valido", "columna", "acierto", "mensaje"}` | DF2 y DF3 |
+| `avanzar_turno` | `game_logic.py` | estado | nada (cambia el estado) | DF1 |
+| `determinar_ganador` | `game_logic.py` | estado | 1, 2 o 0 | DF3 |
+| `describir_disparo` | `game_logic.py` | acierto, columna | texto | DF3 |
+| `mensaje_final` | `game_logic.py` | ganador, jugador | `"¡GANASTE!"` o `"PERDISTE"` | DF3 |
+| `tiempo_restante` | `game_logic.py` | milisegundos del turno | segundos que quedan | DF1 |
+| `turno_terminado` | `game_logic.py` | milisegundos del turno | `True` o `False` | DF1 |
+| `columnas_disponibles` | `game_logic.py` | estado, jugador | lista de espacios | DF2 |
+| `elegir_posicion_cpu` | `game_logic.py` | — | espacio al azar | DF1 |
+| `elegir_disparo_cpu` | `game_logic.py` | estado, jugador | espacio libre al azar | DF1 |
+| `vista_para` | `game_logic.py` | estado, jugador | diccionario con lo que ve el jugador | DF1 y DF3 |
+| `tablero_rival` | `game_logic.py` | estado, jugador | lista de valores `V_...` | DF3 |
 
-### Interfaz: `ui.py` y `juego.py`
+### Interfaz y modo local
 
-| Función | Archivo | Recibe | Devuelve |
-|---|---|---|---|
-| `iniciar_ventana` | `ui.py` | — | pantalla de pygame |
-| `cargar_imagen` / `cargar_recursos` | `ui.py` | nombre del archivo / — | imagen / llena `IMAGENES` y `FUENTES` |
-| `escribir` | `ui.py` | pantalla, texto, fuente, color, centro | — (dibuja) |
-| `crear_estrellas` / `mover_estrellas` / `dibujar_estrellas` | `ui.py` | cantidad / estrellas, dt / pantalla, estrellas | lista de estrellas / — / — |
-| `rect_columna` / `columna_en_punto` | `ui.py` | zona, columna / zona, punto | rectángulo / columna (0 si es fuera) |
-| `dibujar_zona` | `ui.py` | pantalla, zona, título, color, activa | — (dibuja) |
-| `crear_efecto` / `actualizar_efectos` / `dibujar_efectos` | `ui.py` | datos del efecto / efectos, dt / pantalla, efectos | efecto / lista nueva de efectos vivos / — |
-| `lanzar_disparo` | `ui.py` | efectos, vista | — (agrega el láser) |
-| `crear_boton` / `boton_presionado` | `ui.py` | texto, opción, x, y / evento, botón | botón / `True` o `False` |
-| `leer_eleccion` / `es_confirmar` | `ui.py` | evento, zona, selección / evento | elección sin validar / `True` o `False` |
-| `crear_turno` / `reiniciar_turno` / `turno_listo` | `ui.py` | — / turno, vista / turno, vista | diccionario del turno / — / `True` o `False` |
-| `aplicar_validacion` / `avisar` | `ui.py` | turno, resultado, elección / turno, mensaje | — (cambia el turno) |
-| `dibujar_partida` | `ui.py` | pantalla, vista, turno, segundos, efectos, ayuda, texto_fin | — (dibuja todo el tablero) |
-| `menu_principal` | `juego.py` | pantalla, reloj, estrellas | opción elegida |
-| `jugar_local` | `juego.py` | pantalla, reloj, estrellas | `"otra"` o `"menu"` |
-| `main` | `juego.py` | — | — (arranca el juego) |
+| Función | Archivo | Recibe | Devuelve | Diagrama de la Fase 2 |
+|---|---|---|---|---|
+| `menu_principal` | `juego.py` | pantalla, reloj, estrellas | opción elegida | DF1 |
+| `jugar_local` | `juego.py` | pantalla, reloj, estrellas | `"otra"` o `"menu"` | DF1 |
+| `main` | `juego.py` | — | — (arranca el juego) | DF1 |
+| `iniciar_ventana` | `ui.py` | — | pantalla de pygame | DF1 |
+| `cargar_imagen` / `cargar_recursos` | `ui.py` | nombre del archivo / — | imagen / llena `IMAGENES` y `FUENTES` | DF1 |
+| `revisar_cierre` | `ui.py` | evento | — (cierra el juego con la X) | DF1 |
+| `escribir` | `ui.py` | pantalla, texto, fuente, color, centro | — (dibuja) | DF1 |
+| `crear_estrellas` / `mover_estrellas` / `dibujar_estrellas` | `ui.py` | cantidad / estrellas, dt / pantalla, estrellas | lista de estrellas / — / — | DF1 |
+| `rect_columna` / `columna_en_punto` | `ui.py` | zona, columna / zona, punto | rectángulo / columna (0 si es fuera) | DF2 |
+| `dibujar_zona` | `ui.py` | pantalla, zona, título, color, activa | — (dibuja) | DF1 |
+| `crear_efecto` / `actualizar_efectos` / `dibujar_efectos` | `ui.py` | datos del efecto / efectos, dt / pantalla, efectos | efecto / lista nueva de efectos vivos / — | DF3 |
+| `lanzar_disparo` | `ui.py` | efectos, vista | — (agrega el láser) | DF3 |
+| `crear_boton` / `dibujar_boton` / `boton_presionado` | `ui.py` | texto, opción, x, y / pantalla, botón / evento, botón | botón / — / `True` o `False` | DF1 |
+| `leer_eleccion` / `es_confirmar` | `ui.py` | evento, zona, selección / evento | elección sin validar / `True` o `False` | DF2 |
+| `crear_turno` / `clave_de` / `reiniciar_turno` | `ui.py` | — / vista / turno, vista | diccionario del turno / clave del turno / — | DF1 |
+| `turno_listo` / `ms_transcurridos` | `ui.py` | turno, vista / turno | `True` o `False` / milisegundos | DF1 |
+| `aplicar_validacion` / `avisar` | `ui.py` | turno, resultado, elección / turno, mensaje | — (cambia el turno) | DF2 |
+| `texto_estado` / `texto_ultimo` | `ui.py` | vista | texto | DF1 y DF3 |
+| `dibujar_centrado` | `ui.py` | pantalla, imagen, x, y | — (dibuja la imagen centrada) | DF1 |
+| `dibujar_nave` / `dibujar_fallos` / `dibujar_barra_tiempo` | `ui.py` | pantalla y datos a dibujar | — (dibuja) | DF1 |
+| `dibujar_final` | `ui.py` | pantalla, vista, texto_fin | — (dibuja GANASTE o PERDISTE) | DF3 |
+| `dibujar_partida` | `ui.py` | pantalla, vista, turno, segundos, efectos, ayuda, texto_fin | — (dibuja todo el tablero) | DF1 y DF3 |
 
-### Red: `red.py`, `server.py` y `client.py`
+### Modo multijugador
 
-| Función | Archivo | Recibe | Devuelve |
-|---|---|---|---|
-| `enviar` / `recibir` | `red.py` | conexión, texto / conexión, pendiente | `True` o `False` / `[mensajes, pendiente, conectado]` |
-| `vista_a_texto` / `texto_a_vista` | `red.py` | vista / texto | texto / vista |
-| `obtener_ip_local` | `red.py` | — | IP de la PC |
-| `crear_socket` / `esperar_conexion` | `server.py` | — / socket | socket servidor / conexión o `None` |
-| `recibir_jugada` | `server.py` | conexión, pendiente | `[mensajes, pendiente, conectado]` |
-| `procesar_resultado` | `server.py` | estado, mensaje | `""` o mensaje de error |
-| `enviar_resultado` | `server.py` | conexión, estado, error | `True` o `False` |
-| `pedir_ip` | `client.py` | pantalla, reloj, estrellas | IP escrita o `None` |
-| `conectarse_al_servidor` | `client.py` | IP, pantalla, reloj, estrellas | conexión y detalle del error |
-| `enviar_jugada` | `client.py` | conexión, tipo, valor | `True` o `False` |
-| `recibir_resultado` | `client.py` | conexión, pendiente | resultados, pendiente, conectado |
-| `mostrar_resultado` | `client.py` | pantalla, estrellas, vista, turno, efectos | — (dibuja) |
-| `jugar` / `ejecutar` | `server.py` y `client.py` | conexión, pantalla, reloj, estrellas / pantalla, reloj, estrellas | detalle del fin / — |
-| `actualizar_turno_red` / `leer_jugada_red` / `dibujar_partida_red` | `ui.py` | turno, vista, efectos, dt / evento, vista, turno / pantalla, estrellas, vista, turno, efectos | efectos y turno nuevo / jugada o `None` / — |
-| `dibujar_aviso_red` / `mostrar_aviso_red` / `volver_al_menu` | `ui.py` | pantalla y textos / pantalla, reloj, estrellas y textos / evento | — / — / `True` si se presionó Esc |
+| Función | Archivo | Recibe | Devuelve | Diagrama de la Fase 2 |
+|---|---|---|---|---|
+| `enviar` / `recibir` | `red.py` | conexión, texto / conexión, pendiente | `True` o `False` / `[mensajes, pendiente, conectado]` | — (Redes) |
+| `vista_a_texto` / `texto_a_vista` | `red.py` | vista / texto | texto / vista | — (Redes) |
+| `obtener_ip_local` | `red.py` | — | IP de la PC | — (Redes) |
+| `crear_socket` / `esperar_conexion` | `server.py` | — / socket | socket servidor / conexión o `None` | — (Redes) |
+| `recibir_jugada` | `server.py` | conexión, pendiente | `[mensajes, pendiente, conectado]` | — (Redes) |
+| `procesar_resultado` | `server.py` | estado, mensaje | `""` o mensaje de error | DF2 |
+| `enviar_resultado` | `server.py` | conexión, estado, error | `True` o `False` | — (Redes) |
+| `jugar` | `server.py` | conexión, pantalla, reloj, estrellas | detalle del fin | DF1 y DF3 |
+| `pedir_ip` / `conectarse_al_servidor` | `client.py` | pantalla, reloj, estrellas / IP, pantalla, reloj, estrellas | IP o `None` / conexión y detalle del error | — (Redes) |
+| `enviar_jugada` / `recibir_resultado` | `client.py` | conexión, tipo, valor / conexión, pendiente | `True` o `False` / resultados, pendiente, conectado | — (Redes) |
+| `mostrar_resultado` | `client.py` | pantalla, estrellas, vista, turno, efectos | — (dibuja) | DF3 |
+| `jugar` | `client.py` | conexión, pantalla, reloj, estrellas | detalle del fin | DF1 |
+| `ejecutar` | `server.py` y `client.py` | pantalla, reloj, estrellas | — | DF1 |
+| `actualizar_turno_red` | `ui.py` | turno, vista, efectos, dt | efectos y turno nuevo | DF1 |
+| `leer_jugada_red` | `ui.py` | evento, vista, turno | jugada o `None` | DF2 |
+| `dibujar_partida_red` | `ui.py` | pantalla, estrellas, vista, turno, efectos | — (dibuja) | DF1 y DF3 |
+| `dibujar_aviso_red` / `mostrar_aviso_red` / `volver_al_menu` | `ui.py` | pantalla y textos / pantalla, reloj, estrellas y textos / evento | — / — / `True` si se presionó Esc | — (Redes) |
 
 Protocolo (texto, una línea por mensaje): el cliente envía `POS,3` o
 `DISPARO,4` (`DISPARO,0` = se acabó el tiempo). El servidor responde
@@ -258,7 +266,12 @@ que funciona. Cada integrante puede explicar su parte.
 
 ### Uso de IA
 
-| Herramienta | Para qué la usamos | Qué hicimos nosotros |
-|---|---|---|
-| Claude (Anthropic) | Propuso la división del trabajo y la estructura de archivos. Generó una primera versión del código de `ui.py` y `juego.py`, y adaptó `game_logic.py`, las pruebas y este README al estado con diccionarios. También ayudó a resolver la instalación de pygame-ce. | Revisamos y probamos todo el código, lo ajustamos a nuestros diagramas, jugamos partidas completas para comprobarlo y grabamos el video. |
-| Asistente de IA (OpenCode) | Apoyo en la Fase 3 para pasar la lógica a funciones, escribir las pruebas y ordenar el README. | Comprobamos los nombres y mensajes con los diagramas `.rap` y ejecutamos las pruebas hasta verlas todas en `ok`. |
+Cada integrante declara las herramientas de IA que usó en su parte. En todos
+los casos revisamos el código, lo probamos y podemos explicarlo.
+
+| Integrante y parte | Herramienta | Para qué la usamos | Qué hicimos nosotros |
+|---|---|---|---|
+| José Paredes · `ui.py`, `juego.py` | Claude (Anthropic) | Propuso la división del trabajo y la estructura de archivos. Generó una primera versión de `ui.py` y `juego.py`, explicada paso a paso. Ayudó a instalar pygame-ce, a unir las ramas en GitHub y a adaptar el `server.py` al estado con diccionarios. | Escribí el código siguiendo los pasos, lo probé en cada etapa, jugué partidas completas y uní las partes del equipo en `main`. |
+| Dennis Toapanta · `game_logic.py`, `tests/`, `assets/`, README | [herramienta] y Claude (Anthropic) | [para qué la usó Dennis]. Claude adaptó `game_logic.py`, las pruebas y este README al estado con diccionarios y quitó la regla que revelaba la nave rival. | [qué hizo Dennis: por ejemplo, dibujó los sprites en Piskel, escribió la primera versión de la lógica y las pruebas, revisó los cambios]. |
+| Jhair Celi · `red.py`, `server.py`, `client.py`, `prueba_red.py` | [herramienta] | [para qué la usó Jhair: por ejemplo, el manejo de sockets no bloqueantes o la conversión de la vista a texto]. | [qué hizo Jhair: por ejemplo, probó la conexión entre dos PC, la desconexión y la prueba del protocolo]. |
+| Equipo · Fase 3 | Asistente de IA (OpenCode) | Apoyo para pasar la lógica a funciones, escribir las pruebas y ordenar el README. | Comprobamos los nombres y mensajes con los diagramas `.rap` y ejecutamos las pruebas hasta verlas todas en `ok`. |
