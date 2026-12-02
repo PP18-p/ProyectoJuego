@@ -148,15 +148,31 @@ DF1 = partida, DF2 = validación de la jugada, DF3 = fin de la partida (diagrama
 | `vista_a_texto` / `texto_a_vista` | `red.py` | vista / texto | texto / vista |
 | `obtener_ip_local` | `red.py` | — | IP de la PC |
 | `crear_socket` / `esperar_conexion` | `server.py` | — / socket | socket servidor / conexión o `None` |
-| `recibir_jugada` / `procesar_resultado` / `enviar_resultado` | `server.py` | conexión / estado, mensaje / conexión, estado | mensajes / error o `""` / — |
-| `conectarse_al_servidor` / `enviar_jugada` | `client.py` | IP / conexión, tipo, valor | conexión o `None` / `True` o `False` |
-| `recibir_resultado` / `mostrar_resultado` | `client.py` | conexión / pantalla y vista | mensajes / — (dibuja) |
-| `ejecutar` | `server.py` y `client.py` | pantalla, reloj, estrellas | — |
+| `recibir_jugada` | `server.py` | conexión, pendiente | `[mensajes, pendiente, conectado]` |
+| `procesar_resultado` | `server.py` | estado, mensaje | `""` o mensaje de error |
+| `enviar_resultado` | `server.py` | conexión, estado, error | `True` o `False` |
+| `pedir_ip` | `client.py` | pantalla, reloj, estrellas | IP escrita o `None` |
+| `conectarse_al_servidor` | `client.py` | IP, pantalla, reloj, estrellas | conexión y detalle del error |
+| `enviar_jugada` | `client.py` | conexión, tipo, valor | `True` o `False` |
+| `recibir_resultado` | `client.py` | conexión, pendiente | resultados, pendiente, conectado |
+| `mostrar_resultado` | `client.py` | pantalla, estrellas, vista, turno, efectos | — (dibuja) |
+| `jugar` / `ejecutar` | `server.py` y `client.py` | conexión, pantalla, reloj, estrellas / pantalla, reloj, estrellas | detalle del fin / — |
+| `actualizar_turno_red` / `leer_jugada_red` / `dibujar_partida_red` | `ui.py` | turno, vista, efectos, dt / evento, vista, turno / pantalla, estrellas, vista, turno, efectos | efectos y turno nuevo / jugada o `None` / — |
+| `dibujar_aviso_red` / `mostrar_aviso_red` / `volver_al_menu` | `ui.py` | pantalla y textos / pantalla, reloj, estrellas y textos / evento | — / — / `True` si se presionó Esc |
 
 Protocolo (texto, una línea por mensaje): el cliente envía `POS,3` o
 `DISPARO,4` (`DISPARO,0` = se acabó el tiempo). El servidor responde
 `ESTADO,...` con la vista del cliente o `ERROR,mensaje`. El servidor usa las
-mismas funciones de `game_logic.py` que el modo local.
+mismas funciones de `game_logic.py` que el modo local y es el único que decide
+si un disparo acierta. Si el cliente no responde en 16 segundos, pierde el turno.
+
+Prueba del protocolo en una sola PC, sin pygame:
+
+```
+py prueba_red.py vistas      (convierte la vista a texto y de vuelta)
+py prueba_red.py servidor    (en una terminal)
+py prueba_red.py cliente     (en otra terminal)
+```
 
 ## Pruebas
 

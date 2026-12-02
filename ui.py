@@ -459,3 +459,72 @@ def dibujar_partida(pantalla, vista, turno, segundos, efectos, ayuda, texto_fin)
     if vista["fase"] == "fin" and efectos == []:
         dibujar_final(pantalla, vista, texto_fin)
 
+
+
+def dibujar_aviso_red(pantalla, estrellas, titulo, detalle, error=False):
+    dibujar_estrellas(pantalla, estrellas)
+    centro = ANCHO // 2
+    escribir(pantalla, titulo, "grande", COLORES["azul"], [centro, 240])
+    color = COLORES["rojo"] if error else COLORES["texto"]
+    escribir(pantalla, detalle, "normal", color, [centro, 305])
+    escribir(pantalla, "ESC: menú", "chica", COLORES["suave"], [centro, 385])
+    pygame.display.flip()
+
+
+def volver_al_menu(evento):
+    revisar_cierre(evento)
+    return evento.type == pygame.KEYDOWN and evento.key == pygame.K_ESCAPE
+
+
+def mostrar_aviso_red(pantalla, reloj, estrellas, titulo, detalle):
+    while True:
+        dt = reloj.tick(FPS) / 1000
+        if any(volver_al_menu(evento) for evento in pygame.event.get()):
+            return
+        mover_estrellas(estrellas, dt)
+        dibujar_aviso_red(pantalla, estrellas, titulo, detalle, error=True)
+
+
+def actualizar_turno_red(turno, vista, efectos, dt):
+    if vista["total_disparos"] != turno.get("disparos_vistos", 0):
+        turno["disparos_vistos"] = vista["total_disparos"]
+        lanzar_disparo(efectos, vista)
+    efectos = actualizar_efectos(efectos, dt)
+    nuevo = not efectos and not turno_listo(turno, vista)
+    if nuevo:
+        reiniciar_turno(turno, vista)
+    return efectos, nuevo
+
+
+def leer_jugada_red(evento, vista, turno):
+    """Actualiza la selección y devuelve la jugada al confirmar."""
+    colocando = vista["fase"] == "colocar" and vista["mi_nave"] == 0
+    if not colocando and not (vista["mi_turno"] and turno_listo(turno, vista)):
+        return None
+    if es_confirmar(evento):
+        if turno["seleccion"] == 0:
+            avisar(turno, "Primero elige una columna")
+            return None
+        tipo = "POS" if colocando else "DISPARO"
+        return tipo, turno["seleccion"]
+
+    zona = ZONA_PROPIA if colocando else ZONA_RIVAL
+    eleccion = leer_eleccion(evento, zona, turno["seleccion"])
+    if eleccion != "":
+        if colocando:
+            resultado = gl.validar_posicion(eleccion)
+        else:
+            resultado = gl.validar_seleccion(eleccion, vista["mis_disparos"])
+        aplicar_validacion(turno, resultado, eleccion)
+    return None
+
+
+def dibujar_partida_red(pantalla, estrellas, vista, turno, efectos):
+    segundos = -1
+    if vista["mi_turno"] and turno_listo(turno, vista):
+        segundos = gl.tiempo_restante(ms_transcurridos(turno))
+    dibujar_estrellas(pantalla, estrellas)
+    dibujar_partida(pantalla, vista, turno, segundos, efectos,
+                    "1-5 / flechas / clic: elegir   ENTER: confirmar   ESC: menú",
+                    "ESC: menú")
+    pygame.display.flip()

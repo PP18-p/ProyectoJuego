@@ -7,8 +7,8 @@ import pygame
 import game_logic as gl
 import ui
 
-# import server   <- quita el # cuando Jhair suba su parte
-# import client
+import server
+import client
 
 ESPERA_CPU = 1000  # milisegundos que el CPU "piensa" antes de disparar
 AYUDA = "1-5 / flechas / clic: elegir   ENTER: confirmar   ESC: menú"
@@ -149,9 +149,9 @@ def main():
             while resultado == "otra":
                 resultado = jugar_local(pantalla, reloj, estrellas)
         elif opcion == "servidor":
-            pass  # cuando Jhair termine: server.ejecutar(pantalla, reloj, estrellas)
+            server.ejecutar(pantalla, reloj, estrellas)
         elif opcion == "cliente":
-            pass  # cuando Jhair termine: client.ejecutar(pantalla, reloj, estrellas)
+            client.ejecutar(pantalla, reloj, estrellas)
         else:
             jugando = False
     pygame.quit()
