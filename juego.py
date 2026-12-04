@@ -42,6 +42,7 @@ def menu_principal(pantalla, reloj, estrellas):
         ui.dibujar_centrado(pantalla, ui.IMAGENES["nave"], centro, 235)
         for boton in botones:
             ui.dibujar_boton(pantalla, boton)
+        ui.escribir(pantalla, ui.texto_sonido(), "chica", ui.COLORES["suave"], [centro, 600])
         pygame.display.flip()
 
 
