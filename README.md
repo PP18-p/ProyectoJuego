@@ -239,7 +239,7 @@ como PNG de 64×64. Los nombres no se cambian porque `ui.py` los carga por nombr
 
 ## Video de avance
 
-[Ver el video en Google Drive](https://drive.google.com/file/d/1wq2PpJRVtc6BEGAtDl3wDdVhbjhv1FDw/view?usp=sharing)
+https://drive.google.com/file/d/1C73dtOn2d8_j2R6lbsFigwLGXS482-rt/view?usp=sharing
 
 ## Licencia
 
