@@ -2,6 +2,7 @@
 ui.py - Parte gráfica de Space Waze con pygame.
 Aquí solo se dibuja y se lee el teclado y el mouse; las reglas están en game_logic.py.
 """
+
 import os
 import sys
 import math
@@ -25,8 +26,8 @@ COLORES = {
     "amarillo": [255, 215, 80],
 }
 
-ZONA_RIVAL = pygame.Rect(75, 78, 750, 210)     # arriba
-ZONA_PROPIA = pygame.Rect(75, 362, 750, 210)   # abajo
+ZONA_RIVAL = pygame.Rect(75, 78, 750, 210)  # arriba
+ZONA_PROPIA = pygame.Rect(75, 362, 750, 210)  # abajo
 
 # Si el juego corre como .exe (PyInstaller), los archivos están en sys._MEIPASS
 CARPETA_BASE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
@@ -40,15 +41,32 @@ ARCHIVOS = {
     "icono": "icono.png",
 }
 
-VELOCIDAD_LASER = 950    # píxeles por segundo
-NUM_CUADROS = 6          # cuadros de la explosión
-DURACION_CUADRO = 0.09   # segundos por cuadro
-DURACION_TEXTO = 1.1     # segundos que dura "¡IMPACTO!"
+VELOCIDAD_LASER = 950  # píxeles por segundo
+NUM_CUADROS = 6  # cuadros de la explosión
+DURACION_CUADRO = 0.09  # segundos por cuadro
+DURACION_TEXTO = 1.1  # segundos que dura "¡IMPACTO!"
 
 IMAGENES = {}
 FUENTES = {}
-EXPLOSIONES = []          # son listas porque los cuadros van en orden
+EXPLOSIONES = []  # son listas porque los cuadros van en orden
 EXPLOSIONES_GRANDES = []
+
+# ---------------- Fase 5: sonidos ----------------
+CARPETA_SONIDOS = os.path.join(CARPETA_BASE, "assets", "sonidos")
+ARCHIVOS_SONIDO = {
+    "laser": "laser.wav",
+    "explosion": "explosion.wav",
+    "plop": "plop.wav",
+    "turno_perdido": "turno_perdido.wav",
+    "victoria": "victoria.wav",
+    "derrota": "derrota.wav",
+    "blip": "blip.wav",
+    "zumbido": "zumbido.wav",
+    "clic": "clic.wav",
+    "tic": "tic.wav",
+}
+SONIDOS = {}
+AUDIO = {"silencio": False, "ultimo_segundo": 0, "final_sonado": False}
 
 
 # ---------------- Paso 3: carga de recursos ----------------
@@ -82,19 +100,62 @@ def cargar_recursos():
 # ---------------- Paso 4: ventana ----------------
 def iniciar_ventana():
     """Abre la ventana del juego y carga los recursos."""
+    pygame.mixer.pre_init(22050, -16, 1, 512)
     pygame.init()
     pantalla = pygame.display.set_mode([ANCHO, ALTO])
     pygame.display.set_caption("Space Waze - Equipo Nova")
-    cargar_recursos()            # después de set_mode, porque convert_alpha necesita la ventana
+    cargar_recursos()  # después de set_mode, porque convert_alpha necesita la ventana
     pygame.display.set_icon(IMAGENES["icono"])
+    cargar_sonidos()
     return pantalla
 
 
 def revisar_cierre(evento):
-    """Si el usuario cierra la ventana con la X, termina el programa."""
+    """Si el usuario cierra la ventana con la X, termina el programa. La tecla M silencia."""
     if evento.type == pygame.QUIT:
         pygame.quit()
         sys.exit()
+    if evento.type == pygame.KEYDOWN and evento.key == pygame.K_m:
+        alternar_silencio()
+
+
+def cargar_sonidos():
+    """Carga los .wav de assets/sonidos. Si no hay audio o falta un archivo, sigue sin él."""
+    try:
+        if not pygame.mixer.get_init():
+            pygame.mixer.init()
+    except Exception:
+        return
+    for nombre in ARCHIVOS_SONIDO:
+        ruta = os.path.join(CARPETA_SONIDOS, ARCHIVOS_SONIDO[nombre])
+        try:
+            SONIDOS[nombre] = pygame.mixer.Sound(ruta)
+        except Exception:
+            pass
+
+
+def reproducir(nombre):
+    """Toca un sonido si existe y no está en silencio. Nunca hace caer el juego."""
+    if AUDIO["silencio"] or nombre not in SONIDOS:
+        return
+    try:
+        SONIDOS[nombre].play()
+    except Exception:
+        pass
+
+
+def alternar_silencio():
+    """Tecla M: activa o desactiva todos los sonidos."""
+    AUDIO["silencio"] = not AUDIO["silencio"]
+    if AUDIO["silencio"] and pygame.mixer.get_init():
+        pygame.mixer.stop()
+
+
+def texto_sonido():
+    """Texto que dice si el sonido está activo."""
+    if AUDIO["silencio"]:
+        return "M: sonido OFF"
+    return "M: sonido ON"
 
 
 def escribir(pantalla, texto, fuente, color, centro):
@@ -104,6 +165,8 @@ def escribir(pantalla, texto, fuente, color, centro):
     pantalla.blit(superficie, rect)
 
     # ---------------- Paso 5: fondo de estrellas ----------------
+
+
 def crear_estrellas(cantidad):
     """Crea una lista de estrellas; cada una es un diccionario."""
     estrellas = []
@@ -133,12 +196,17 @@ def dibujar_estrellas(pantalla, estrellas):
         tamano = 1
         if estrella["velocidad"] > 30:
             tamano = 2
-        pantalla.fill([200, 200, 230], [int(estrella["x"]), int(estrella["y"]), tamano, tamano])
+        pantalla.fill(
+            [200, 200, 230], [int(estrella["x"]), int(estrella["y"]), tamano, tamano]
+        )
+
 
 # ---------------- Paso 6: tablero ----------------
 def rect_columna(zona, columna):
     """Rectángulo de la columna (1 a 5) dentro de una zona."""
-    return pygame.Rect(zona.x + (columna - 1) * ANCHO_COLUMNA, zona.y, ANCHO_COLUMNA, zona.height)
+    return pygame.Rect(
+        zona.x + (columna - 1) * ANCHO_COLUMNA, zona.y, ANCHO_COLUMNA, zona.height
+    )
 
 
 def columna_en_punto(zona, punto):
@@ -160,15 +228,30 @@ def dibujar_zona(pantalla, zona, titulo, color, activa):
         capa = pygame.Surface([rect.width, rect.height], pygame.SRCALPHA)
         capa.fill([color[0], color[1], color[2], alfa])
         pantalla.blit(capa, rect)
-        escribir(pantalla, str(columna), "normal", COLORES["suave"], [rect.centerx, rect.bottom - 16])
+        escribir(
+            pantalla,
+            str(columna),
+            "normal",
+            COLORES["suave"],
+            [rect.centerx, rect.bottom - 16],
+        )
     pygame.draw.rect(pantalla, color, zona, 2, border_radius=8)
     escribir(pantalla, titulo, "chica", color, [zona.centerx, zona.y - 12])
+
 
 # ---------------- Paso 7: animaciones ----------------
 def crear_efecto(tipo, x, y, destino_x, destino_y, acierto, texto):
     """Crea un efecto: 'laser', 'explosion' o 'texto'."""
-    return {"tipo": tipo, "x": x, "y": y, "destino_x": destino_x, "destino_y": destino_y,
-            "tiempo": 0.0, "acierto": acierto, "texto": texto}
+    return {
+        "tipo": tipo,
+        "x": x,
+        "y": y,
+        "destino_x": destino_x,
+        "destino_y": destino_y,
+        "tiempo": 0.0,
+        "acierto": acierto,
+        "texto": texto,
+    }
 
 
 def actualizar_efectos(efectos, dt):
@@ -184,11 +267,19 @@ def actualizar_efectos(efectos, dt):
             if distancia <= paso:
                 x = efecto["destino_x"]
                 y = efecto["destino_y"]
-                vivos.append(crear_efecto("explosion", x, y, x, y, efecto["acierto"], ""))
+                vivos.append(
+                    crear_efecto("explosion", x, y, x, y, efecto["acierto"], "")
+                )
                 if efecto["acierto"]:
-                    vivos.append(crear_efecto("texto", x, y - 60, x, y - 60, False, "¡IMPACTO!"))
+                    vivos.append(
+                        crear_efecto("texto", x, y - 60, x, y - 60, False, "¡IMPACTO!")
+                    )
+                    reproducir("explosion")
                 else:
-                    vivos.append(crear_efecto("texto", x, y - 50, x, y - 50, False, "FALLO"))
+                    vivos.append(
+                        crear_efecto("texto", x, y - 50, x, y - 50, False, "FALLO")
+                    )
+                    reproducir("plop")
             else:
                 efecto["x"] += dx / distancia * paso
                 efecto["y"] += dy / distancia * paso
@@ -235,7 +326,12 @@ def lanzar_disparo(efectos, vista):
     """Agrega a 'efectos' la animación del último disparo de la vista."""
     ultimo = vista["ultimo"]
     if ultimo["columna"] == 0:
-        efectos.append(crear_efecto("texto", ANCHO // 2, 325, ANCHO // 2, 325, False, "TURNO PERDIDO"))
+        efectos.append(
+            crear_efecto(
+                "texto", ANCHO // 2, 325, ANCHO // 2, 325, False, "TURNO PERDIDO"
+            )
+        )
+        reproducir("turno_perdido")
         return
     if ultimo["jugador"] == vista["jugador"]:
         destino = rect_columna(ZONA_RIVAL, ultimo["columna"]).center
@@ -245,7 +341,13 @@ def lanzar_disparo(efectos, vista):
         destino = rect_columna(ZONA_PROPIA, ultimo["columna"]).center
         inicio_x = destino[0]
         inicio_y = ZONA_RIVAL.bottom - 20
-    efectos.append(crear_efecto("laser", inicio_x, inicio_y, destino[0], destino[1], ultimo["acierto"], ""))
+    efectos.append(
+        crear_efecto(
+            "laser", inicio_x, inicio_y, destino[0], destino[1], ultimo["acierto"], ""
+        )
+    )
+    reproducir("laser")
+
 
 # ---------------- Paso 8: controles ----------------
 def crear_boton(texto, opcion, centro_x, centro_y):
@@ -270,13 +372,23 @@ def dibujar_boton(pantalla, boton):
 
 def boton_presionado(evento, boton):
     """True si se hizo clic izquierdo sobre el botón."""
-    return (evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1
-            and boton["rect"].collidepoint(evento.pos))
+    presionado = (
+        evento.type == pygame.MOUSEBUTTONDOWN
+        and evento.button == 1
+        and boton["rect"].collidepoint(evento.pos)
+    )
+    if presionado:
+        reproducir("clic")
+    return presionado
 
 
 def es_confirmar(evento):
     """True si se presionó ENTER o ESPACIO."""
-    return evento.type == pygame.KEYDOWN and evento.key in [pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE]
+    return evento.type == pygame.KEYDOWN and evento.key in [
+        pygame.K_RETURN,
+        pygame.K_KP_ENTER,
+        pygame.K_SPACE,
+    ]
 
 
 def leer_eleccion(evento, zona, seleccion):
@@ -294,14 +406,16 @@ def leer_eleccion(evento, zona, seleccion):
             if seleccion == 0:
                 return 3
             return min(gl.NUM_POSICIONES, seleccion + 1)
-        if es_confirmar(evento) or evento.key == pygame.K_ESCAPE:
+        if es_confirmar(evento) or evento.key in [pygame.K_ESCAPE, pygame.K_m]:
             return ""
         return evento.unicode.strip()
     return ""
 
+
 # ---------------- Paso 9: diccionario del turno ----------------
 def crear_turno():
     """Datos del turno del jugador: selección, mensaje y temporizador."""
+    AUDIO["final_sonado"] = False
     return {"seleccion": 0, "mensaje": "", "es_error": False, "inicio": 0, "clave": []}
 
 
@@ -333,6 +447,7 @@ def avisar(turno, mensaje):
     """Muestra un mensaje de error en rojo."""
     turno["mensaje"] = mensaje
     turno["es_error"] = True
+    reproducir("zumbido")
 
 
 def aplicar_validacion(turno, resultado, eleccion):
@@ -341,6 +456,10 @@ def aplicar_validacion(turno, resultado, eleccion):
     turno["es_error"] = not resultado[0]
     if resultado[0]:
         turno["seleccion"] = gl.convertir_jugada(eleccion)
+        reproducir("blip")
+    else:
+        reproducir("zumbido")
+
 
 # ---------------- Paso 10: textos y dibujo de la partida ----------------
 def texto_estado(vista):
@@ -394,9 +513,24 @@ def dibujar_barra_tiempo(pantalla, segundos):
         color = COLORES["amarillo"]
     if fraccion > 0.5:
         color = COLORES["verde"]
-    pygame.draw.rect(pantalla, [40, 45, 70], [ANCHO - 190, 14, 150, 20], border_radius=6)
-    pygame.draw.rect(pantalla, color, [ANCHO - 190, 14, int(150 * fraccion), 20], border_radius=6)
-    escribir(pantalla, str(math.ceil(segundos)) + " s", "normal", COLORES["texto"], [ANCHO - 20, 24])
+    pygame.draw.rect(
+        pantalla, [40, 45, 70], [ANCHO - 190, 14, 150, 20], border_radius=6
+    )
+    pygame.draw.rect(
+        pantalla, color, [ANCHO - 190, 14, int(150 * fraccion), 20], border_radius=6
+    )
+    escribir(
+        pantalla,
+        str(math.ceil(segundos)) + " s",
+        "normal",
+        COLORES["texto"],
+        [ANCHO - 20, 24],
+    )
+    segundo = math.ceil(segundos)
+    if segundo != AUDIO["ultimo_segundo"]:
+        AUDIO["ultimo_segundo"] = segundo
+        if segundo >= 1 and segundo <= 3:
+            reproducir("tic")
 
 
 def dibujar_final(pantalla, vista, texto_fin):
@@ -407,9 +541,22 @@ def dibujar_final(pantalla, vista, texto_fin):
     color = COLORES["rojo"]
     if vista["ganador"] == vista["jugador"]:
         color = COLORES["verde"]
-    escribir(pantalla, gl.mensaje_final(vista["ganador"], vista["jugador"]), "titulo", color,
-             [ANCHO // 2, ALTO // 2 - 30])
-    escribir(pantalla, texto_fin, "normal", COLORES["texto"], [ANCHO // 2, ALTO // 2 + 40])
+    if not AUDIO["final_sonado"]:
+        AUDIO["final_sonado"] = True
+        if vista["ganador"] == vista["jugador"]:
+            reproducir("victoria")
+        else:
+            reproducir("derrota")
+    escribir(
+        pantalla,
+        gl.mensaje_final(vista["ganador"], vista["jugador"]),
+        "titulo",
+        color,
+        [ANCHO // 2, ALTO // 2 - 30],
+    )
+    escribir(
+        pantalla, texto_fin, "normal", COLORES["texto"], [ANCHO // 2, ALTO // 2 + 40]
+    )
 
 
 def dibujar_partida(pantalla, vista, turno, segundos, efectos, ayuda, texto_fin):
@@ -417,7 +564,9 @@ def dibujar_partida(pantalla, vista, turno, segundos, efectos, ayuda, texto_fin)
     colocando = vista["fase"] == "colocar" and vista["mi_nave"] == 0
 
     # Zonas y marcas de fallos
-    dibujar_zona(pantalla, ZONA_RIVAL, "Zona del rival", COLORES["rojo"], vista["mi_turno"])
+    dibujar_zona(
+        pantalla, ZONA_RIVAL, "Zona del rival", COLORES["rojo"], vista["mi_turno"]
+    )
     dibujar_zona(pantalla, ZONA_PROPIA, "Tu zona", COLORES["azul"], colocando)
     dibujar_fallos(pantalla, vista["mis_disparos"], ZONA_RIVAL, vista["nave_rival"])
     dibujar_fallos(pantalla, vista["disparos_rival"], ZONA_PROPIA, vista["mi_nave"])
@@ -439,7 +588,9 @@ def dibujar_partida(pantalla, vista, turno, segundos, efectos, ayuda, texto_fin)
     dibujar_efectos(pantalla, efectos)
 
     # Textos de arriba y barra de tiempo
-    escribir(pantalla, "RONDA " + str(vista["ronda"]), "normal", COLORES["suave"], [80, 24])
+    escribir(
+        pantalla, "RONDA " + str(vista["ronda"]), "normal", COLORES["suave"], [80, 24]
+    )
     color_estado = COLORES["texto"]
     if vista["mi_turno"]:
         color_estado = COLORES["verde"]
@@ -454,13 +605,19 @@ def dibujar_partida(pantalla, vista, turno, segundos, efectos, ayuda, texto_fin)
             color_mensaje = COLORES["rojo"]
         escribir(pantalla, turno["mensaje"], "normal", color_mensaje, [ANCHO // 2, 325])
     else:
-        escribir(pantalla, texto_ultimo(vista), "normal", COLORES["amarillo"], [ANCHO // 2, 325])
+        escribir(
+            pantalla,
+            texto_ultimo(vista),
+            "normal",
+            COLORES["amarillo"],
+            [ANCHO // 2, 325],
+        )
 
     escribir(pantalla, ayuda, "chica", COLORES["suave"], [ANCHO // 2, ALTO - 26])
+    escribir(pantalla, texto_sonido(), "chica", COLORES["suave"], [80, 48])
 
     if vista["fase"] == "fin" and efectos == []:
         dibujar_final(pantalla, vista, texto_fin)
-
 
 
 def dibujar_aviso_red(pantalla, estrellas, titulo, detalle, error=False):
@@ -526,7 +683,13 @@ def dibujar_partida_red(pantalla, estrellas, vista, turno, efectos):
     if vista["mi_turno"] and turno_listo(turno, vista):
         segundos = gl.tiempo_restante(ms_transcurridos(turno))
     dibujar_estrellas(pantalla, estrellas)
-    dibujar_partida(pantalla, vista, turno, segundos, efectos,
-                    "1-5 / flechas / clic: elegir   ENTER: confirmar   ESC: menú",
-                    "ESC: menú")
+    dibujar_partida(
+        pantalla,
+        vista,
+        turno,
+        segundos,
+        efectos,
+        "1-5 / flechas / clic: elegir   ENTER: confirmar   ESC: menú",
+        "ESC: menú",
+    )
     pygame.display.flip()
