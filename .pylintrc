@@ -1,2 +1,5 @@
 [MAIN]
 extension-pkg-allow-list=pygame
+
+[TYPECHECK]
+generated-members=pygame.*
