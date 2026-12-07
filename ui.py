@@ -24,6 +24,7 @@ COLORES = {
     "rojo": [240, 80, 95],
     "verde": [90, 230, 140],
     "amarillo": [255, 215, 80],
+    "cian": [70, 225, 255],
 }
 
 ZONA_RIVAL = pygame.Rect(75, 78, 750, 210)  # arriba
@@ -40,6 +41,11 @@ ARCHIVOS = {
     "fallo": "fallo.png",
     "icono": "icono.png",
 }
+
+# Tipografías (gratis, licencia OFL): Orbitron para títulos y botones, Exo 2 para textos
+CARPETA_FUENTES = os.path.join(CARPETA_BASE, "assets", "fuentes")
+FUENTE_TITULOS = "Orbitron-Bold.ttf"
+FUENTE_TEXTOS = "Exo2-Medium.ttf"
 
 VELOCIDAD_LASER = 950  # píxeles por segundo
 NUM_CUADROS = 6  # cuadros de la explosión
@@ -68,6 +74,82 @@ ARCHIVOS_SONIDO = {
 SONIDOS = {}
 AUDIO = {"silencio": False, "ultimo_segundo": 0, "final_sonado": False}
 
+FRASES = {
+    "tu_fallo": [
+        "Le diste a un asteroide que ni estaba ahí.",
+        "¡Chuta! Puro vacío intergaláctico.",
+        "Ese disparo sigue viajando... llega a Marte en 2087.",
+        "Houston, tenemos un problema: tu puntería.",
+        "El rival ni se enteró. Literal.",
+        "Fallaste, pero con mucho estilo.",
+        "Recalibrando la mira... otra vez.",
+    ],
+    "tu_acierto": [
+        "¡Impacto directo! Se escuchó hasta en la otra galaxia.",
+        "¡Bum! Chatarra espacial a domicilio.",
+        "Puntería de francotirador cósmico.",
+        "Lo encontraste. Ni el GPS es tan bueno.",
+    ],
+    "rival_fallo": [
+        "¡Uf! Te pasó rozando el escape.",
+        "Esquivaste sin moverte. Talento puro.",
+        "Tu nave sigue entera y bien peinada.",
+        "El rival le disparó a las estrellas... y falló a las estrellas.",
+        "Sigues vivo. Por ahora.",
+        "El rival necesita lentes espaciales.",
+    ],
+    "rival_acierto": [
+        "Tu nave ahora es arte abstracto.",
+        "¡Chuta! Te encontraron.",
+        "Mayday, mayday... ya no hay nave.",
+        "Eso no fue un disparo, fue una mudanza al más allá.",
+    ],
+    "tu_turno_perdido": [
+        "Te quedaste mirando las estrellas, ¿verdad?",
+        "10 segundos y nada. Ni el WiFi es tan lento.",
+        "El cañón se aburrió esperándote.",
+    ],
+    "rival_turno_perdido": [
+        "El rival se quedó dormido en la cabina.",
+        "El rival sigue buscando el botón de disparar.",
+        "Turno regalado. ¡Aprovecha!",
+    ],
+    "ganaste": [
+        "Comandante del año. La galaxia te aplaude.",
+        "Ganaste sin despeinarte el casco.",
+        "El rival ya busca otra galaxia donde esconderse.",
+        "Victoria limpia, como recién salida del hangar.",
+    ],
+    "perdiste": [
+        "Tranqui, el seguro espacial cubre la mitad.",
+        "Perdiste la nave, pero no la dignidad... casi.",
+        "Tu nave fue reciclada en latas de atún espacial.",
+        "La revancha se sirve fría... en el espacio.",
+    ],
+}
+
+FRASE = {"actual": "", "final": ""}
+
+
+def elegir_frase(tipo):
+    """Devuelve una frase al azar del tipo pedido, o "" si el tipo no existe."""
+    if tipo not in FRASES:
+        return ""
+    return random.choice(FRASES[tipo])
+
+
+def tipo_frase(ultimo, vista):
+    """Arma la clave de FRASES según quién disparó y qué pasó."""
+    if ultimo["jugador"] == vista["jugador"]:
+        quien = "tu_"
+    else:
+        quien = "rival_"
+    if ultimo["columna"] == 0:
+        return quien + "turno_perdido"
+    if ultimo["acierto"]:
+        return quien + "acierto"
+    return quien + "fallo"
+
 
 # ---------------- Paso 3: carga de recursos ----------------
 def cargar_imagen(nombre_archivo):
@@ -81,6 +163,15 @@ def cargar_imagen(nombre_archivo):
     return imagen
 
 
+def cargar_fuente(archivo, tamano, tamano_respaldo):
+    """Carga un .ttf de assets/fuentes. Si falta, usa la fuente de pygame para no caerse."""
+    ruta = os.path.join(CARPETA_FUENTES, archivo)
+    try:
+        return pygame.font.Font(ruta, tamano)
+    except Exception:
+        return pygame.font.Font(None, tamano_respaldo)
+
+
 def cargar_recursos():
     """Carga todas las imágenes y fuentes una sola vez."""
     for clave in ARCHIVOS:
@@ -91,10 +182,12 @@ def cargar_recursos():
         EXPLOSIONES.append(cuadro)
         EXPLOSIONES_GRANDES.append(pygame.transform.scale(cuadro, [128, 128]))
 
-    FUENTES["chica"] = pygame.font.Font(None, 24)
-    FUENTES["normal"] = pygame.font.Font(None, 30)
-    FUENTES["grande"] = pygame.font.Font(None, 46)
-    FUENTES["titulo"] = pygame.font.Font(None, 96)
+    # cargar_fuente(archivo, tamaño con la .ttf, tamaño si la .ttf no está)
+    FUENTES["chica"] = cargar_fuente(FUENTE_TEXTOS, 19, 24)
+    FUENTES["normal"] = cargar_fuente(FUENTE_TEXTOS, 23, 30)
+    FUENTES["grande"] = cargar_fuente(FUENTE_TITULOS, 32, 46)
+    FUENTES["titulo"] = cargar_fuente(FUENTE_TITULOS, 64, 96)
+    FUENTES["boton"] = cargar_fuente(FUENTE_TITULOS, 19, 30)
 
 
 # ---------------- Paso 4: ventana ----------------
@@ -267,6 +360,7 @@ def actualizar_efectos(efectos, dt):
             if distancia <= paso:
                 x = efecto["destino_x"]
                 y = efecto["destino_y"]
+                FRASE["actual"] = efecto["texto"]
                 vivos.append(
                     crear_efecto("explosion", x, y, x, y, efecto["acierto"], "")
                 )
@@ -325,12 +419,14 @@ def dibujar_efectos(pantalla, efectos):
 def lanzar_disparo(efectos, vista):
     """Agrega a 'efectos' la animación del último disparo de la vista."""
     ultimo = vista["ultimo"]
+    frase = elegir_frase(tipo_frase(ultimo, vista))
     if ultimo["columna"] == 0:
         efectos.append(
             crear_efecto(
                 "texto", ANCHO // 2, 325, ANCHO // 2, 325, False, "TURNO PERDIDO"
             )
         )
+        FRASE["actual"] = frase
         reproducir("turno_perdido")
         return
     if ultimo["jugador"] == vista["jugador"]:
@@ -341,9 +437,16 @@ def lanzar_disparo(efectos, vista):
         destino = rect_columna(ZONA_PROPIA, ultimo["columna"]).center
         inicio_x = destino[0]
         inicio_y = ZONA_RIVAL.bottom - 20
+    FRASE["actual"] = ""
     efectos.append(
         crear_efecto(
-            "laser", inicio_x, inicio_y, destino[0], destino[1], ultimo["acierto"], ""
+            "laser",
+            inicio_x,
+            inicio_y,
+            destino[0],
+            destino[1],
+            ultimo["acierto"],
+            frase,
         )
     )
     reproducir("laser")
@@ -352,22 +455,67 @@ def lanzar_disparo(efectos, vista):
 # ---------------- Paso 8: controles ----------------
 def crear_boton(texto, opcion, centro_x, centro_y):
     """Crea un botón del menú."""
-    rect = pygame.Rect(0, 0, 340, 58)
+    rect = pygame.Rect(0, 0, 380, 58)
     rect.center = [centro_x, centro_y]
     return {"texto": texto, "opcion": opcion, "rect": rect}
 
 
+def dibujar_brillo(pantalla, rect, color, alfa):
+    """Halo de luz: 3 capas cada vez más grandes y más transparentes."""
+    for i in range(1, 4):
+        grande = rect.inflate(i * 8, i * 8)
+        capa = pygame.Surface([grande.width, grande.height], pygame.SRCALPHA)
+        pygame.draw.rect(
+            capa,
+            [color[0], color[1], color[2], alfa // i],
+            capa.get_rect(),
+            border_radius=10 + i * 4,
+        )
+        pantalla.blit(capa, grande)
+
+
+def dibujar_flecha(pantalla, x, y, direccion, color):
+    """Triángulo que apunta a la derecha (direccion = 1) o a la izquierda (direccion = -1)."""
+    puntas = [[x, y - 9], [x, y + 9], [x + 12 * direccion, y]]
+    pygame.draw.polygon(pantalla, color, puntas)
+
+
 def dibujar_boton(pantalla, boton):
-    """Dibuja el botón; cambia de color si el mouse está encima."""
+    """Botón estilo neón: con el mouse encima brilla, crece y aparecen dos flechas."""
     encima = boton["rect"].collidepoint(pygame.mouse.get_pos())
-    relleno = [20, 28, 60]
-    borde = COLORES["suave"]
+    rect = boton["rect"]
+    color = COLORES["cian"]
+    color_texto = COLORES["texto"]
     if encima:
-        relleno = [35, 60, 120]
-        borde = COLORES["azul"]
-    pygame.draw.rect(pantalla, relleno, boton["rect"], border_radius=12)
-    pygame.draw.rect(pantalla, borde, boton["rect"], 2, border_radius=12)
-    escribir(pantalla, boton["texto"], "normal", COLORES["texto"], boton["rect"].center)
+        rect = boton["rect"].inflate(
+            14, 6
+        )  # solo se ve más grande; el clic usa el original
+        color = COLORES["amarillo"]
+        color_texto = COLORES["amarillo"]
+        pulso = 70 + int(30 * math.sin(pygame.time.get_ticks() / 180))
+        dibujar_brillo(pantalla, rect, color, pulso)
+        dibujar_flecha(pantalla, rect.x - 26, rect.centery, 1, color)
+        dibujar_flecha(pantalla, rect.right + 26, rect.centery, -1, color)
+
+    # Fondo semitransparente para que se vean las estrellas detrás
+    capa = pygame.Surface([rect.width, rect.height], pygame.SRCALPHA)
+    pygame.draw.rect(capa, [14, 20, 48, 225], capa.get_rect(), border_radius=10)
+    pantalla.blit(capa, rect)
+    pygame.draw.rect(pantalla, color, rect, 2, border_radius=10)
+
+    # Barritas de acento a los lados
+    pygame.draw.rect(
+        pantalla, color, [rect.x + 10, rect.centery - 12, 4, 24], border_radius=2
+    )
+    pygame.draw.rect(
+        pantalla, color, [rect.right - 14, rect.centery - 12, 4, 24], border_radius=2
+    )
+
+    # Si el texto es muy largo para el botón, usa la fuente chica
+    fuente = "boton"
+    if FUENTES["boton"].size(boton["texto"])[0] > rect.width - 50:
+        fuente = "chica"
+    escribir(pantalla, boton["texto"], fuente, color_texto, rect.center)
 
 
 def boton_presionado(evento, boton):
@@ -416,6 +564,8 @@ def leer_eleccion(evento, zona, seleccion):
 def crear_turno():
     """Datos del turno del jugador: selección, mensaje y temporizador."""
     AUDIO["final_sonado"] = False
+    FRASE["actual"] = ""
+    FRASE["final"] = ""
     return {"seleccion": 0, "mensaje": "", "es_error": False, "inicio": 0, "clave": []}
 
 
@@ -545,17 +695,26 @@ def dibujar_final(pantalla, vista, texto_fin):
         AUDIO["final_sonado"] = True
         if vista["ganador"] == vista["jugador"]:
             reproducir("victoria")
+            FRASE["final"] = elegir_frase("ganaste")
         else:
             reproducir("derrota")
+            FRASE["final"] = elegir_frase("perdiste")
     escribir(
         pantalla,
         gl.mensaje_final(vista["ganador"], vista["jugador"]),
         "titulo",
         color,
-        [ANCHO // 2, ALTO // 2 - 30],
+        [ANCHO // 2, ALTO // 2 - 40],
     )
     escribir(
-        pantalla, texto_fin, "normal", COLORES["texto"], [ANCHO // 2, ALTO // 2 + 40]
+        pantalla,
+        FRASE["final"],
+        "normal",
+        COLORES["amarillo"],
+        [ANCHO // 2, ALTO // 2 + 25],
+    )
+    escribir(
+        pantalla, texto_fin, "normal", COLORES["texto"], [ANCHO // 2, ALTO // 2 + 75]
     )
 
 
@@ -603,20 +762,24 @@ def dibujar_partida(pantalla, vista, turno, segundos, efectos, ayuda, texto_fin)
         color_mensaje = COLORES["verde"]
         if turno["es_error"]:
             color_mensaje = COLORES["rojo"]
-        escribir(pantalla, turno["mensaje"], "normal", color_mensaje, [ANCHO // 2, 325])
+        escribir(pantalla, turno["mensaje"], "normal", color_mensaje, [ANCHO // 2, 308])
     else:
         escribir(
             pantalla,
             texto_ultimo(vista),
             "normal",
             COLORES["amarillo"],
-            [ANCHO // 2, 325],
+            [ANCHO // 2, 308],
+        )
+    if vista["ultimo"] is not None and FRASE["actual"] != "":
+        escribir(
+            pantalla, FRASE["actual"], "chica", COLORES["texto"], [ANCHO // 2, 333]
         )
 
     escribir(pantalla, ayuda, "chica", COLORES["suave"], [ANCHO // 2, ALTO - 26])
     escribir(pantalla, texto_sonido(), "chica", COLORES["suave"], [80, 48])
 
-    if vista["fase"] == "fin" and efectos == []:
+    if vista["fase"] == "fin" and efectos == [] and turno_listo(turno, vista):
         dibujar_final(pantalla, vista, texto_fin)
 
 
