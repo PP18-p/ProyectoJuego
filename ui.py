@@ -1,6 +1,6 @@
 """
 ui.py - Parte gráfica de Space Waze con pygame.
-Aquí solo se dibuja y se lee el teclado y el mouse; las reglas están en game_logic.py.
+Aquí solo se dibuja y se lee el teclado y el mouse del 1 al 5; las reglas están en game_logic.py.
 """
 
 import os
