@@ -4,4 +4,3 @@ prueba_ui.py
 *.zip
 build/
 dist/
-*.spec
