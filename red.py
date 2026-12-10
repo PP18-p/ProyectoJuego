@@ -1,8 +1,20 @@
-"""Protocolo de texto de Space Waze. Usa solo la biblioteca estándar."""
+# red.py: envía y recibe los mensajes por la red.
 
 import socket
 
 PUERTO = 5555
+
+
+# Pide al sistema que detecte si el otro equipo perdió la red (unos 15 s).
+def vigilar_conexion(conexion):
+    try:
+        conexion.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+        conexion.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPIDLE, 5)
+        conexion.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPINTVL, 2)
+        conexion.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPCNT, 5)
+    except OSError:
+        return False
+    return True
 
 
 def enviar(conexion, texto):
@@ -13,8 +25,8 @@ def enviar(conexion, texto):
     return True
 
 
+# Devuelve las líneas completas, los bytes pendientes y la conexión activa.
 def recibir(conexion, pendiente):
-    """Devuelve las líneas completas, los bytes pendientes y la conexión activa."""
     try:
         datos = conexion.recv(1024)
     except BlockingIOError:
@@ -30,8 +42,8 @@ def recibir(conexion, pendiente):
     return [mensajes, partes[-1], True]
 
 
+# Convierte la vista del destinatario al contenido de un mensaje ESTADO.
 def vista_a_texto(vista):
-    """Convierte la vista del destinatario al contenido de un mensaje ESTADO."""
     ultimo = vista["ultimo"]
     campos_ultimo = ["", "", ""]
     if ultimo is not None:

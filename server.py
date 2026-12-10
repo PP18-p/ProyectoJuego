@@ -1,4 +1,4 @@
-"""RF-02: el servidor controla la partida LAN y valida todas las jugadas."""
+# server.py: jugador 1. Crea la partida en red y decide cada jugada.
 
 import socket
 
@@ -81,8 +81,8 @@ def jugar(conexion, pantalla, reloj, estrellas):
                 return "El rival se desconectó"
 
         mensajes, pendiente, conectado = recibir_jugada(conexion, pendiente)
-        if not conectado:
-            return "" if estado["fase"] == "fin" else "El rival se desconectó"
+        if not conectado and estado["fase"] != "fin":
+            return "El rival se desconectó"
         for mensaje in mensajes:
             error = procesar_resultado(estado, mensaje)
             if not error and estado["turno"] == 2 and estado["fase"] == "disparo":
@@ -144,9 +144,11 @@ def ejecutar(pantalla, reloj, estrellas):
             ui.mover_estrellas(estrellas, dt)
             ui.dibujar_aviso_red(pantalla, estrellas, "Esperando conexión...", f"{ip}  |  Puerto {red.PUERTO}")
             conexion = esperar_conexion(servidor)
+        servidor.close()  # ya hay dos jugadores: no se aceptan más
+        red.vigilar_conexion(conexion)
         detalle = jugar(conexion, pantalla, reloj, estrellas)
-    except OSError as error:
-        detalle = f"Error de red: {error}"
+    except OSError:
+        detalle = "No se pudo crear la partida: cierra otro Space Waze abierto e intenta de nuevo"
     finally:
         if conexion is not None:
             conexion.close()

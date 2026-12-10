@@ -1,7 +1,4 @@
-"""
-ui.py - Parte gráfica de Space Waze con pygame.
-Aquí solo se dibuja y se lee el teclado y el mouse del 1 al 5; las reglas están en game_logic.py.
-"""
+# ui.py: dibujo, sonidos y controles con pygame.
 
 import os
 import sys
@@ -10,7 +7,7 @@ import random
 import pygame
 import game_logic as gl
 
-# ---------------- Paso 2: constantes ----------------
+# Paso 2: constantes
 ANCHO = 900
 ALTO = 640
 FPS = 60
@@ -57,7 +54,7 @@ FUENTES = {}
 EXPLOSIONES = []  # son listas porque los cuadros van en orden
 EXPLOSIONES_GRANDES = []
 
-# ---------------- Fase 5: sonidos ----------------
+# Fase 5: sonidos
 CARPETA_SONIDOS = os.path.join(CARPETA_BASE, "assets", "sonidos")
 ARCHIVOS_SONIDO = {
     "laser": "laser.wav",
@@ -131,15 +128,15 @@ FRASES = {
 FRASE = {"actual": "", "final": ""}
 
 
+# Devuelve una frase al azar del tipo pedido, o "" si el tipo no existe.
 def elegir_frase(tipo):
-    """Devuelve una frase al azar del tipo pedido, o "" si el tipo no existe."""
     if tipo not in FRASES:
         return ""
     return random.choice(FRASES[tipo])
 
 
+# Arma la clave de FRASES según quién disparó y qué pasó.
 def tipo_frase(ultimo, vista):
-    """Arma la clave de FRASES según quién disparó y qué pasó."""
     if ultimo["jugador"] == vista["jugador"]:
         quien = "tu_"
     else:
@@ -151,29 +148,29 @@ def tipo_frase(ultimo, vista):
     return quien + "fallo"
 
 
-# ---------------- Paso 3: carga de recursos ----------------
+# Paso 3: carga de recursos
+# Carga un PNG de assets/sprites. Si no existe, devuelve un cuadro de color.
 def cargar_imagen(nombre_archivo):
-    """Carga un PNG de assets/sprites. Si no existe, devuelve un cuadro de color."""
     ruta = os.path.join(CARPETA_SPRITES, nombre_archivo)
     try:
         imagen = pygame.image.load(ruta).convert_alpha()
-    except Exception:
+    except (pygame.error, OSError):
         imagen = pygame.Surface([48, 48])
         imagen.fill([200, 0, 200])
     return imagen
 
 
+# Carga un .ttf de assets/fuentes. Si falta, usa la fuente de pygame para no caerse.
 def cargar_fuente(archivo, tamano, tamano_respaldo):
-    """Carga un .ttf de assets/fuentes. Si falta, usa la fuente de pygame para no caerse."""
     ruta = os.path.join(CARPETA_FUENTES, archivo)
     try:
         return pygame.font.Font(ruta, tamano)
-    except Exception:
+    except (pygame.error, OSError):
         return pygame.font.Font(None, tamano_respaldo)
 
 
+# Carga todas las imágenes y fuentes una sola vez.
 def cargar_recursos():
-    """Carga todas las imágenes y fuentes una sola vez."""
     for clave in ARCHIVOS:
         IMAGENES[clave] = cargar_imagen(ARCHIVOS[clave])
 
@@ -190,9 +187,9 @@ def cargar_recursos():
     FUENTES["boton"] = cargar_fuente(FUENTE_TITULOS, 19, 30)
 
 
-# ---------------- Paso 4: ventana ----------------
+# Paso 4: ventana
+# Abre la ventana del juego y carga los recursos.
 def iniciar_ventana():
-    """Abre la ventana del juego y carga los recursos."""
     pygame.mixer.pre_init(22050, -16, 1, 512)
     pygame.init()
     pantalla = pygame.display.set_mode([ANCHO, ALTO])
@@ -203,8 +200,8 @@ def iniciar_ventana():
     return pantalla
 
 
+# Si el usuario cierra la ventana con la X, termina el programa. La tecla M silencia.
 def revisar_cierre(evento):
-    """Si el usuario cierra la ventana con la X, termina el programa. La tecla M silencia."""
     if evento.type == pygame.QUIT:
         pygame.quit()
         sys.exit()
@@ -212,56 +209,55 @@ def revisar_cierre(evento):
         alternar_silencio()
 
 
+# Carga los .wav de assets/sonidos. Si no hay audio o falta un archivo, sigue sin él.
 def cargar_sonidos():
-    """Carga los .wav de assets/sonidos. Si no hay audio o falta un archivo, sigue sin él."""
     try:
         if not pygame.mixer.get_init():
             pygame.mixer.init()
-    except Exception:
+    except pygame.error:
         return
     for nombre in ARCHIVOS_SONIDO:
         ruta = os.path.join(CARPETA_SONIDOS, ARCHIVOS_SONIDO[nombre])
         try:
             SONIDOS[nombre] = pygame.mixer.Sound(ruta)
-        except Exception:
+        except (pygame.error, OSError):
             pass
 
 
+# Toca un sonido si existe y no está en silencio. Nunca hace caer el juego.
 def reproducir(nombre):
-    """Toca un sonido si existe y no está en silencio. Nunca hace caer el juego."""
     if AUDIO["silencio"] or nombre not in SONIDOS:
         return
     try:
         SONIDOS[nombre].play()
-    except Exception:
+    except pygame.error:
         pass
 
 
+# Tecla M: activa o desactiva todos los sonidos.
 def alternar_silencio():
-    """Tecla M: activa o desactiva todos los sonidos."""
     AUDIO["silencio"] = not AUDIO["silencio"]
     if AUDIO["silencio"] and pygame.mixer.get_init():
         pygame.mixer.stop()
 
 
+# Texto que dice si el sonido está activo.
 def texto_sonido():
-    """Texto que dice si el sonido está activo."""
     if AUDIO["silencio"]:
         return "M: sonido OFF"
     return "M: sonido ON"
 
 
+# Escribe un texto centrado en la posición 'centro'.
 def escribir(pantalla, texto, fuente, color, centro):
-    """Escribe un texto centrado en la posición 'centro'."""
     superficie = FUENTES[fuente].render(texto, True, color)
     rect = superficie.get_rect(center=centro)
     pantalla.blit(superficie, rect)
 
-    # ---------------- Paso 5: fondo de estrellas ----------------
 
-
+# Paso 5: fondo de estrellas
+# Crea una lista de estrellas; cada una es un diccionario.
 def crear_estrellas(cantidad):
-    """Crea una lista de estrellas; cada una es un diccionario."""
     estrellas = []
     for i in range(cantidad):
         estrella = {
@@ -273,8 +269,8 @@ def crear_estrellas(cantidad):
     return estrellas
 
 
+# Baja las estrellas; las que salen por abajo vuelven arriba.
 def mover_estrellas(estrellas, dt):
-    """Baja las estrellas; las que salen por abajo vuelven arriba."""
     for estrella in estrellas:
         estrella["y"] += estrella["velocidad"] * dt
         if estrella["y"] > ALTO:
@@ -282,8 +278,8 @@ def mover_estrellas(estrellas, dt):
             estrella["x"] = random.uniform(0, ANCHO)
 
 
+# Pinta el fondo y las estrellas (las rápidas se ven más grandes).
 def dibujar_estrellas(pantalla, estrellas):
-    """Pinta el fondo y las estrellas (las rápidas se ven más grandes)."""
     pantalla.fill(COLORES["fondo"])
     for estrella in estrellas:
         tamano = 1
@@ -294,23 +290,23 @@ def dibujar_estrellas(pantalla, estrellas):
         )
 
 
-# ---------------- Paso 6: tablero ----------------
+# Paso 6: tablero
+# Rectángulo de la columna (1 a 5) dentro de una zona.
 def rect_columna(zona, columna):
-    """Rectángulo de la columna (1 a 5) dentro de una zona."""
     return pygame.Rect(
         zona.x + (columna - 1) * ANCHO_COLUMNA, zona.y, ANCHO_COLUMNA, zona.height
     )
 
 
+# Columna donde se hizo clic, o 0 si fue fuera de la zona.
 def columna_en_punto(zona, punto):
-    """Columna donde se hizo clic, o 0 si fue fuera de la zona."""
     if not zona.collidepoint(punto):
         return 0
     return (punto[0] - zona.x) // ANCHO_COLUMNA + 1
 
 
+# Dibuja las 5 columnas de una zona. Si está activa, resalta la columna bajo el mouse.
 def dibujar_zona(pantalla, zona, titulo, color, activa):
-    """Dibuja las 5 columnas de una zona. Si está activa, resalta la columna bajo el mouse."""
     for columna in range(1, gl.NUM_POSICIONES + 1):
         rect = rect_columna(zona, columna)
         alfa = 12
@@ -332,9 +328,9 @@ def dibujar_zona(pantalla, zona, titulo, color, activa):
     escribir(pantalla, titulo, "chica", color, [zona.centerx, zona.y - 12])
 
 
-# ---------------- Paso 7: animaciones ----------------
+# Paso 7: animaciones
+# Crea un efecto: 'laser', 'explosion' o 'texto'.
 def crear_efecto(tipo, x, y, destino_x, destino_y, acierto, texto):
-    """Crea un efecto: 'laser', 'explosion' o 'texto'."""
     return {
         "tipo": tipo,
         "x": x,
@@ -347,8 +343,8 @@ def crear_efecto(tipo, x, y, destino_x, destino_y, acierto, texto):
     }
 
 
+# Avanza las animaciones y devuelve una lista NUEVA con los efectos que siguen vivos.
 def actualizar_efectos(efectos, dt):
-    """Avanza las animaciones y devuelve una lista NUEVA con los efectos que siguen vivos."""
     vivos = []
     for efecto in efectos:
         efecto["tiempo"] += dt
@@ -388,13 +384,13 @@ def actualizar_efectos(efectos, dt):
     return vivos
 
 
+# Dibuja una imagen con su centro en (x, y).
 def dibujar_centrado(pantalla, imagen, x, y):
-    """Dibuja una imagen con su centro en (x, y)."""
     pantalla.blit(imagen, imagen.get_rect(center=[int(x), int(y)]))
 
 
+# Dibuja láseres, explosiones y textos flotantes.
 def dibujar_efectos(pantalla, efectos):
-    """Dibuja láseres, explosiones y textos flotantes."""
     for efecto in efectos:
         if efecto["tipo"] == "laser":
             dibujar_centrado(pantalla, IMAGENES["laser"], efecto["x"], efecto["y"])
@@ -416,8 +412,8 @@ def dibujar_efectos(pantalla, efectos):
             dibujar_centrado(pantalla, superficie, efecto["x"], efecto["y"])
 
 
+# Agrega a 'efectos' la animación del último disparo de la vista.
 def lanzar_disparo(efectos, vista):
-    """Agrega a 'efectos' la animación del último disparo de la vista."""
     ultimo = vista["ultimo"]
     frase = elegir_frase(tipo_frase(ultimo, vista))
     if ultimo["columna"] == 0:
@@ -452,16 +448,16 @@ def lanzar_disparo(efectos, vista):
     reproducir("laser")
 
 
-# ---------------- Paso 8: controles ----------------
+# Paso 8: controles
+# Crea un botón del menú.
 def crear_boton(texto, opcion, centro_x, centro_y):
-    """Crea un botón del menú."""
     rect = pygame.Rect(0, 0, 380, 58)
     rect.center = [centro_x, centro_y]
     return {"texto": texto, "opcion": opcion, "rect": rect}
 
 
+# Halo de luz: 3 capas cada vez más grandes y más transparentes.
 def dibujar_brillo(pantalla, rect, color, alfa):
-    """Halo de luz: 3 capas cada vez más grandes y más transparentes."""
     for i in range(1, 4):
         grande = rect.inflate(i * 8, i * 8)
         capa = pygame.Surface([grande.width, grande.height], pygame.SRCALPHA)
@@ -474,14 +470,14 @@ def dibujar_brillo(pantalla, rect, color, alfa):
         pantalla.blit(capa, grande)
 
 
+# Triángulo que apunta a la derecha (direccion = 1) o a la izquierda (direccion = -1).
 def dibujar_flecha(pantalla, x, y, direccion, color):
-    """Triángulo que apunta a la derecha (direccion = 1) o a la izquierda (direccion = -1)."""
     puntas = [[x, y - 9], [x, y + 9], [x + 12 * direccion, y]]
     pygame.draw.polygon(pantalla, color, puntas)
 
 
+# Botón estilo neón: con el mouse encima brilla, crece y aparecen dos flechas.
 def dibujar_boton(pantalla, boton):
-    """Botón estilo neón: con el mouse encima brilla, crece y aparecen dos flechas."""
     encima = boton["rect"].collidepoint(pygame.mouse.get_pos())
     rect = boton["rect"]
     color = COLORES["cian"]
@@ -518,8 +514,8 @@ def dibujar_boton(pantalla, boton):
     escribir(pantalla, boton["texto"], fuente, color_texto, rect.center)
 
 
+# True si se hizo clic izquierdo sobre el botón.
 def boton_presionado(evento, boton):
-    """True si se hizo clic izquierdo sobre el botón."""
     presionado = (
         evento.type == pygame.MOUSEBUTTONDOWN
         and evento.button == 1
@@ -530,8 +526,8 @@ def boton_presionado(evento, boton):
     return presionado
 
 
+# True si se presionó ENTER o ESPACIO.
 def es_confirmar(evento):
-    """True si se presionó ENTER o ESPACIO."""
     return evento.type == pygame.KEYDOWN and evento.key in [
         pygame.K_RETURN,
         pygame.K_KP_ENTER,
@@ -539,43 +535,51 @@ def es_confirmar(evento):
     ]
 
 
-def leer_eleccion(evento, zona, seleccion):
-    """Devuelve lo que eligió el jugador SIN validarlo, o "" si no eligió nada."""
+# Columna siguiente (paso = 1) o anterior (paso = -1), saltando las usadas.
+def mover_seleccion(seleccion, paso, usadas):
+    columna = seleccion + paso
+    if seleccion == 0:
+        columna = 3
+    while columna in usadas:
+        columna = columna + paso
+    if columna < 1 or columna > gl.NUM_POSICIONES:
+        return ""
+    return columna
+
+
+# Devuelve lo que eligió el jugador SIN validarlo, o "" si no eligió nada.
+def leer_eleccion(evento, zona, seleccion, usadas):
     if evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
         columna = columna_en_punto(zona, evento.pos)
         if columna != 0:
             return columna
     elif evento.type == pygame.KEYDOWN:
         if evento.key == pygame.K_LEFT:
-            if seleccion == 0:
-                return 3
-            return max(1, seleccion - 1)
+            return mover_seleccion(seleccion, -1, usadas)
         if evento.key == pygame.K_RIGHT:
-            if seleccion == 0:
-                return 3
-            return min(gl.NUM_POSICIONES, seleccion + 1)
+            return mover_seleccion(seleccion, 1, usadas)
         if es_confirmar(evento) or evento.key in [pygame.K_ESCAPE, pygame.K_m]:
             return ""
         return evento.unicode.strip()
     return ""
 
 
-# ---------------- Paso 9: diccionario del turno ----------------
+# Paso 9: diccionario del turno
+# Datos del turno del jugador: selección, mensaje y temporizador.
 def crear_turno():
-    """Datos del turno del jugador: selección, mensaje y temporizador."""
     AUDIO["final_sonado"] = False
     FRASE["actual"] = ""
     FRASE["final"] = ""
     return {"seleccion": 0, "mensaje": "", "es_error": False, "inicio": 0, "clave": []}
 
 
+# Identifica cada turno: cambia cuando cambia la fase, el turno o hay un disparo nuevo.
 def clave_de(vista):
-    """Identifica cada turno: cambia cuando cambia la fase, el turno o hay un disparo nuevo."""
     return [vista["fase"], vista["mi_turno"], vista["total_disparos"]]
 
 
+# Empieza un turno nuevo: borra la selección y arranca el temporizador.
 def reiniciar_turno(turno, vista):
-    """Empieza un turno nuevo: borra la selección y arranca el temporizador."""
     turno["clave"] = clave_de(vista)
     turno["inicio"] = pygame.time.get_ticks()
     turno["seleccion"] = 0
@@ -583,25 +587,25 @@ def reiniciar_turno(turno, vista):
     turno["es_error"] = False
 
 
+# True si el turno actual ya empezó (terminaron las animaciones).
 def turno_listo(turno, vista):
-    """True si el turno actual ya empezó (terminaron las animaciones)."""
     return turno["clave"] == clave_de(vista)
 
 
+# Milisegundos desde que empezó el turno.
 def ms_transcurridos(turno):
-    """Milisegundos desde que empezó el turno."""
     return pygame.time.get_ticks() - turno["inicio"]
 
 
+# Muestra un mensaje de error en rojo.
 def avisar(turno, mensaje):
-    """Muestra un mensaje de error en rojo."""
     turno["mensaje"] = mensaje
     turno["es_error"] = True
     reproducir("zumbido")
 
 
+# Usa el [True/False, mensaje] de una validación de game_logic.
 def aplicar_validacion(turno, resultado, eleccion):
-    """Usa el [True/False, mensaje] de una validación de game_logic."""
     turno["mensaje"] = resultado[1]
     turno["es_error"] = not resultado[0]
     if resultado[0]:
@@ -611,9 +615,9 @@ def aplicar_validacion(turno, resultado, eleccion):
         reproducir("zumbido")
 
 
-# ---------------- Paso 10: textos y dibujo de la partida ----------------
+# Paso 10: textos y dibujo de la partida
+# Frase de arriba según la fase y el turno.
 def texto_estado(vista):
-    """Frase de arriba según la fase y el turno."""
     if vista["fase"] == "colocar":
         if vista["mi_nave"] == 0:
             return "Coloca tu nave: elige 1-5 y presiona ENTER"
@@ -625,38 +629,42 @@ def texto_estado(vista):
     return "Turno del rival..."
 
 
+# Frase que describe el último disparo.
 def texto_ultimo(vista):
-    """Frase que describe el último disparo."""
     if vista["ultimo"] is None:
         return ""
     ultimo = vista["ultimo"]
-    quien = "El rival"
+    columna = str(ultimo["columna"])
     if ultimo["jugador"] == vista["jugador"]:
-        quien = "Tú"
+        if ultimo["columna"] == 0:
+            return "Perdiste el turno"
+        if ultimo["acierto"]:
+            return "Acertaste en la columna " + columna
+        return "Fallaste en la columna " + columna
     if ultimo["columna"] == 0:
-        return quien + " perdió el turno"
+        return "El rival perdió el turno"
     if ultimo["acierto"]:
-        return quien + " acertó en la columna " + str(ultimo["columna"])
-    return quien + " falló en la columna " + str(ultimo["columna"])
+        return "El rival acertó en la columna " + columna
+    return "El rival falló en la columna " + columna
 
 
+# Dibuja una nave flotando en su columna.
 def dibujar_nave(pantalla, imagen, zona, posicion):
-    """Dibuja una nave flotando en su columna."""
     x = rect_columna(zona, posicion).centerx
     y = zona.centery + math.sin(pygame.time.get_ticks() / 300) * 5
     dibujar_centrado(pantalla, imagen, x, y)
 
 
+# Dibuja una X en cada columna disparada que no fue acierto.
 def dibujar_fallos(pantalla, disparos, zona, columna_acierto):
-    """Dibuja una X en cada columna disparada que no fue acierto."""
     for columna in disparos:
         if columna != columna_acierto:
             centro = rect_columna(zona, columna).center
             dibujar_centrado(pantalla, IMAGENES["fallo"], centro[0], centro[1])
 
 
+# Barra de tiempo: verde, luego amarilla y al final roja.
 def dibujar_barra_tiempo(pantalla, segundos):
-    """Barra de tiempo: verde, luego amarilla y al final roja."""
     fraccion = segundos / gl.TIEMPO_TURNO
     color = COLORES["rojo"]
     if fraccion > 0.25:
@@ -683,8 +691,8 @@ def dibujar_barra_tiempo(pantalla, segundos):
             reproducir("tic")
 
 
+# Pantalla de GANASTE / PERDISTE encima del tablero.
 def dibujar_final(pantalla, vista, texto_fin):
-    """Pantalla de GANASTE / PERDISTE encima del tablero."""
     capa = pygame.Surface([ANCHO, ALTO], pygame.SRCALPHA)
     capa.fill([0, 0, 0, 160])
     pantalla.blit(capa, [0, 0])
@@ -718,8 +726,8 @@ def dibujar_final(pantalla, vista, texto_fin):
     )
 
 
+# Dibuja todo el tablero a partir de la vista. segundos = -1 si no hay temporizador.
 def dibujar_partida(pantalla, vista, turno, segundos, efectos, ayuda, texto_fin):
-    """Dibuja todo el tablero a partir de la vista. segundos = -1 si no hay temporizador."""
     colocando = vista["fase"] == "colocar" and vista["mi_nave"] == 0
 
     # Zonas y marcas de fallos
@@ -818,20 +826,20 @@ def actualizar_turno_red(turno, vista, efectos, dt):
     return efectos, nuevo
 
 
+# Actualiza la selección y devuelve la jugada al confirmar.
 def leer_jugada_red(evento, vista, turno):
-    """Actualiza la selección y devuelve la jugada al confirmar."""
     colocando = vista["fase"] == "colocar" and vista["mi_nave"] == 0
     if not colocando and not (vista["mi_turno"] and turno_listo(turno, vista)):
         return None
     if es_confirmar(evento):
         if turno["seleccion"] == 0:
-            avisar(turno, "Primero elige una columna")
+            avisar(turno, "No elegiste columna: pulsa un número del 1 al 5 y luego ENTER")
             return None
         tipo = "POS" if colocando else "DISPARO"
         return tipo, turno["seleccion"]
 
     zona = ZONA_PROPIA if colocando else ZONA_RIVAL
-    eleccion = leer_eleccion(evento, zona, turno["seleccion"])
+    eleccion = leer_eleccion(evento, zona, turno["seleccion"], vista["mis_disparos"])
     if eleccion != "":
         if colocando:
             resultado = gl.validar_posicion(eleccion)

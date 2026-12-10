@@ -1,9 +1,4 @@
-"""Pruebas de game_logic.py (Fase 4).
-
-Se ejecutan desde la carpeta del repositorio con:
-
-    py -m unittest -v
-"""
+# Pruebas de game_logic.py. Se ejecutan con: py -m unittest -v
 
 import unittest
 
@@ -70,7 +65,7 @@ class TestConversion(unittest.TestCase):
         self.assertEqual(g.convertir_jugada("5"), 5)
 
     def test_invalidos_devuelven_cero(self):
-        valores = ["a", "", "   ", "2.5", "-1", 2.5, None]
+        valores = ["a", "", "   ", "2.5", "-1", "²", 2.5, None]
         for valor in valores:
             self.assertEqual(g.convertir_jugada(valor), 0)
 

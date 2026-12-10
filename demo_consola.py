@@ -1,9 +1,4 @@
-# demo_consola.py · Space Waze
-# Demo jugable por consola para probar game_logic.py sin gráficos.
-# El juego con gráficos (pygame) se abre con:  py juego.py
-#
-# Uso:
-#     py demo_consola.py
+# demo_consola.py: el juego por consola, sin gráficos. Se abre con: py demo_consola.py
 
 import game_logic as g
 
@@ -15,8 +10,8 @@ SIMBOLOS = {
 }
 
 
+# Texto con el tablero rival visto por 'jugador'.
 def dibujar(estado, jugador):
-    """Texto con el tablero rival visto por 'jugador'."""
     texto = ""
     for valor in g.tablero_rival(estado, jugador):
         texto = texto + SIMBOLOS[valor] + " "
@@ -55,4 +50,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (KeyboardInterrupt, EOFError):
+        print("\nSaliste del juego.")

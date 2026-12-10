@@ -1,7 +1,4 @@
-"""
-juego.py - Punto de entrada de Space Waze (Equipo Nova).
-Solo maneja el menú y la interacción; las reglas están en game_logic.py y el dibujo en ui.py.
-"""
+# juego.py: menú y partida contra el CPU. Se abre con: py juego.py
 
 import pygame
 import game_logic as gl
@@ -15,9 +12,9 @@ AYUDA = "1-5 / flechas / clic: elegir   ENTER: confirmar   ESC: menú"
 TEXTO_FIN = "R: jugar otra vez     ESC: menú"
 
 
-# ---------------- Paso 12: menú ----------------
+# Paso 12: menú
+# Muestra el menú y devuelve la opción elegida.
 def menu_principal(pantalla, reloj, estrellas):
-    """Muestra el menú y devuelve la opción elegida."""
     centro = ui.ANCHO // 2
     botones = [
         ui.crear_boton("Jugar contra el CPU", "local", centro, 300),
@@ -25,10 +22,13 @@ def menu_principal(pantalla, reloj, estrellas):
         ui.crear_boton("Unirse a partida", "cliente", centro, 450),
         ui.crear_boton("Salir", "salir", centro, 525),
     ]
+    aviso = ""
     while True:
         dt = reloj.tick(ui.FPS) / 1000
         for evento in pygame.event.get():
             ui.revisar_cierre(evento)
+            if evento.type == pygame.KEYDOWN and evento.key != pygame.K_m:
+                aviso = "Opción no válida: haz clic en uno de los 4 botones"
             for boton in botones:
                 if ui.boton_presionado(evento, boton):
                     return boton["opcion"]
@@ -42,13 +42,14 @@ def menu_principal(pantalla, reloj, estrellas):
         ui.dibujar_centrado(pantalla, ui.IMAGENES["nave"], centro, 235)
         for boton in botones:
             ui.dibujar_boton(pantalla, boton)
+        ui.escribir(pantalla, aviso, "chica", ui.COLORES["rojo"], [centro, 573])
         ui.escribir(pantalla, ui.texto_sonido(), "chica", ui.COLORES["suave"], [centro, 600])
         pygame.display.flip()
 
 
-# ---------------- Paso 13: partida local contra el CPU ----------------
+# Paso 13: partida local contra el CPU
+# Partida contra el CPU. Devuelve "otra" (R) o "menu" (ESC).
 def jugar_local(pantalla, reloj, estrellas):
-    """Partida contra el CPU. Devuelve "otra" (R) o "menu" (ESC)."""
     estado = gl.crear_estado()
     gl.colocar_nave(estado, 2, gl.elegir_posicion_cpu())  # el CPU esconde su nave
     turno = ui.crear_turno()  # selección, mensaje y temporizador del jugador
@@ -74,12 +75,12 @@ def jugar_local(pantalla, reloj, estrellas):
             elif vista["fase"] == "colocar":
                 if ui.es_confirmar(evento):
                     if turno["seleccion"] == 0:
-                        ui.avisar(turno, "Primero elige una posición")
+                        ui.avisar(turno, "No elegiste columna: pulsa un número del 1 al 5 y luego ENTER")
                     else:
                         gl.colocar_nave(estado, 1, turno["seleccion"])
                 else:
                     eleccion = ui.leer_eleccion(
-                        evento, ui.ZONA_PROPIA, turno["seleccion"]
+                        evento, ui.ZONA_PROPIA, turno["seleccion"], []
                     )
                     if eleccion != "":
                         ui.aplicar_validacion(
@@ -89,12 +90,12 @@ def jugar_local(pantalla, reloj, estrellas):
             elif vista["mi_turno"] and listo:
                 if ui.es_confirmar(evento):
                     if turno["seleccion"] == 0:
-                        ui.avisar(turno, "Primero elige una columna")
+                        ui.avisar(turno, "No elegiste columna: pulsa un número del 1 al 5 y luego ENTER")
                     else:
                         gl.procesar_disparo(estado, 1, turno["seleccion"])
                 else:
                     eleccion = ui.leer_eleccion(
-                        evento, ui.ZONA_RIVAL, turno["seleccion"]
+                        evento, ui.ZONA_RIVAL, turno["seleccion"], vista["mis_disparos"]
                     )
                     if eleccion != "":
                         ui.aplicar_validacion(
@@ -137,7 +138,7 @@ def jugar_local(pantalla, reloj, estrellas):
         pygame.display.flip()
 
 
-# ---------------- Paso 14: main ----------------
+# Paso 14: main
 def main():
     pantalla = ui.iniciar_ventana()
     reloj = pygame.time.Clock()
@@ -159,4 +160,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except KeyboardInterrupt:
+        pygame.quit()
+        print("Saliste del juego.")

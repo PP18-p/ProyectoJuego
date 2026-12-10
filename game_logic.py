@@ -1,16 +1,4 @@
-# game_logic.py · Space Waze (Equipo Nova)
-# Reglas del juego en funciones. Aquí no hay input() ni print():
-# cada función recibe datos y devuelve resultados.
-#
-# El estado de la partida es un diccionario:
-#   "fase"            "colocar", "disparo" o "fin"
-#   "turno"           1 o 2 (a quién le toca disparar)
-#   "ronda"           número de ronda
-#   "ganador"         0 mientras se juega, 1 o 2 al terminar
-#   "naves"           [columna nave jugador 1, columna nave jugador 2] (0 = sin colocar)
-#   "disparos"        [[columnas del jugador 1], [columnas del jugador 2]]
-#   "ultimo"          None o {"jugador", "columna", "acierto"} del último disparo
-#   "total_disparos"  cuántos disparos hubo (también cuenta los turnos perdidos)
+# game_logic.py: reglas del juego. No usa input, print ni pygame.
 
 import random
 
@@ -28,7 +16,7 @@ V_IMPACTO = 2
 V_FALLO = 3
 
 
-# ---------------- DF1: estado de la partida ----------------
+# DF1: estado de la partida
 
 def crear_estado():
     return {
@@ -50,7 +38,7 @@ def rival(jugador):
         return 1
 
 
-# ---------------- DF2: validación de la jugada ----------------
+# DF2: validación de la jugada
 
 def convertir_jugada(valor):
     # True y False también son números para Python, por eso van primero.
@@ -61,7 +49,10 @@ def convertir_jugada(valor):
     if type(valor) == str:
         texto = valor.strip()
         if texto.isdigit():
-            return int(texto)
+            try:
+                return int(texto)
+            except ValueError:
+                return 0
     return 0
 
 
@@ -93,7 +84,7 @@ def validar_seleccion(valor, usadas):
 
     numero = convertir_jugada(valor)
     if numero in usadas:
-        return [False, "La columna " + str(numero) + " ya fue usada."]
+        return [False, "La columna " + str(numero) + " ya fue usada: elige otra del 1 al 5"]
     return [True, "Columna " + str(numero) + " disponible."]
 
 
@@ -107,7 +98,7 @@ def validar_disparo(estado, jugador, valor):
     return validar_seleccion(valor, estado["disparos"][jugador - 1])
 
 
-# ---------------- Acciones (sirven igual para el jugador 1 y el 2) ----------------
+# Acciones (sirven igual para el jugador 1 y el 2)
 
 def colocar_nave(estado, jugador, valor):
     if estado["fase"] != FASE_COLOCAR:
@@ -181,7 +172,7 @@ def avanzar_turno(estado):
         estado["ronda"] = estado["ronda"] + 1
 
 
-# ---------------- DF3: fin de la partida ----------------
+# DF3: fin de la partida
 
 def determinar_ganador(estado):
     if estado["ganador"] == 1 or estado["ganador"] == 2:
@@ -204,7 +195,7 @@ def mensaje_final(ganador, jugador):
     return "PERDISTE"
 
 
-# ---------------- Tiempo del turno ----------------
+# Tiempo del turno
 
 def tiempo_restante(ms):
     # ms = milisegundos que lleva el turno. Devuelve segundos (nunca negativo).
@@ -220,7 +211,7 @@ def turno_terminado(ms):
     return False
 
 
-# ---------------- Ayudas para la interfaz y el CPU ----------------
+# Ayudas para la interfaz y el CPU
 
 def columnas_disponibles(estado, jugador):
     disponibles = []
