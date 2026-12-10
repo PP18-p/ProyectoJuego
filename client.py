@@ -1,4 +1,4 @@
-"""RF-02: el segundo jugador envía sus jugadas y dibuja la vista del servidor."""
+# client.py: jugador 2. Se conecta al servidor con su IP.
 
 import errno
 import ipaddress
@@ -31,7 +31,7 @@ def pedir_ip(pantalla, reloj, estrellas):
                 try:
                     return str(ipaddress.IPv4Address(ip))
                 except ValueError:
-                    error = "Escribe una dirección IPv4 válida"
+                    error = "IP no válida: escribe 4 números con puntos, por ejemplo 192.168.1.10"
             elif len(ip) < 15 and evento.unicode in "0123456789." and evento.unicode:
                 ip += evento.unicode
                 error = ""
@@ -43,8 +43,8 @@ def pedir_ip(pantalla, reloj, estrellas):
             pygame.display.flip()
 
 
+# Espera hasta tres segundos mientras sigue atendiendo la ventana.
 def conectarse_al_servidor(ip, pantalla, reloj, estrellas):
-    """Espera hasta tres segundos mientras sigue atendiendo la ventana."""
     conexion = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     conectada = False
     try:
@@ -55,7 +55,7 @@ def conectarse_al_servidor(ip, pantalla, reloj, estrellas):
             conectada = True
             return conexion, ""
         if resultado not in CONECTANDO:
-            return None, f"No se pudo conectar con {ip} (error {resultado})"
+            return None, f"No hay partida en {ip}: revisa la IP y que el rival haya creado la partida"
 
         limite = pygame.time.get_ticks() + 3000
         while pygame.time.get_ticks() < limite:
@@ -66,12 +66,12 @@ def conectarse_al_servidor(ip, pantalla, reloj, estrellas):
             if escritura or errores:
                 resultado = conexion.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR)
                 if resultado:
-                    return None, f"No se pudo conectar con {ip} (error {resultado})"
+                    return None, f"No hay partida en {ip}: revisa la IP y que el rival haya creado la partida"
                 conectada = True
                 return conexion, ""
             ui.mover_estrellas(estrellas, dt)
             ui.dibujar_aviso_red(pantalla, estrellas, "Conectando...", ip)
-        return None, f"El servidor {ip} no respondió en 3 segundos"
+        return None, f"{ip} no respondió: revisa la IP, la red y el firewall (puerto 5555)"
     except OSError as error:
         return None, f"Error de conexión: {error}"
     finally:
@@ -161,6 +161,7 @@ def ejecutar(pantalla, reloj, estrellas):
     conexion, detalle = conectarse_al_servidor(ip, pantalla, reloj, estrellas)
     if conexion is not None:
         with conexion:
+            red.vigilar_conexion(conexion)
             detalle = jugar(conexion, pantalla, reloj, estrellas)
     if detalle:
         ui.mostrar_aviso_red(pantalla, reloj, estrellas, "Partida LAN", detalle)

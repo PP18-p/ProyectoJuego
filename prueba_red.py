@@ -1,4 +1,4 @@
-"""Prueba de consola TCP en 127.0.0.1, sin Pygame ni hilos."""
+# prueba_red.py: prueba los mensajes de red en una sola PC, sin pygame.
 
 import argparse
 import select
