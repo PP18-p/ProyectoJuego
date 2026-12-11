@@ -31,6 +31,15 @@ En el código se importa igual: `import pygame`.
 
 Si tu Windows reconoce el comando `python`, puedes usarlo en lugar de `py`.
 
+### Crear el .exe
+
+```
+py -m pip install pyinstaller
+py -m PyInstaller SpaceWaze.spec --clean --noconfirm
+```
+
+El juego queda en `dist\SpaceWaze.exe` y no necesita Python para abrirse.
+
 ### Modo multijugador (2 PC en la misma red LAN)
 
 1. En la PC 1: `py juego.py` → **Crear partida en red**. La pantalla muestra la IP.
@@ -45,7 +54,8 @@ Si tu Windows reconoce el comando `python`, puedes usarlo en lugar de `py`.
 | Confirmar (colocar nave o disparar ya) | `Enter` o `Espacio` | `Enter` |
 | Perder el turno | Dejar pasar los 10 segundos | Escribir `0` + `Enter` |
 | Jugar otra vez | `R` | — |
-| Volver al menú / salir | `Esc` | `Ctrl + C` |
+| Activar o quitar el sonido | `M` | — |
+| Volver al menú / salir | `Esc` (o el botón «Salir» del menú) | `Ctrl + C` |
 
 ## Reglas
 
@@ -136,7 +146,8 @@ DF1 = partida, DF2 = validación de la jugada, DF3 = fin de la partida (diagrama
 | `crear_efecto` / `actualizar_efectos` / `dibujar_efectos` | `ui.py` | datos del efecto / efectos, dt / pantalla, efectos | efecto / lista nueva de efectos vivos / — | DF3 |
 | `lanzar_disparo` | `ui.py` | efectos, vista | — (agrega el láser) | DF3 |
 | `crear_boton` / `dibujar_boton` / `boton_presionado` | `ui.py` | texto, opción, x, y / pantalla, botón / evento, botón | botón / — / `True` o `False` | DF1 |
-| `leer_eleccion` / `es_confirmar` | `ui.py` | evento, zona, selección / evento | elección sin validar / `True` o `False` | DF2 |
+| `leer_eleccion` / `es_confirmar` | `ui.py` | evento, zona, selección, usadas / evento | elección sin validar / `True` o `False` | DF2 |
+| `mover_seleccion` | `ui.py` | selección, paso, usadas | columna siguiente con las flechas, sin las usadas | DF2 |
 | `crear_turno` / `clave_de` / `reiniciar_turno` | `ui.py` | — / vista / turno, vista | diccionario del turno / clave del turno / — | DF1 |
 | `turno_listo` / `ms_transcurridos` | `ui.py` | turno, vista / turno | `True` o `False` / milisegundos | DF1 |
 | `aplicar_validacion` / `avisar` | `ui.py` | turno, resultado, elección / turno, mensaje | — (cambia el turno) | DF2 |
@@ -153,6 +164,7 @@ DF1 = partida, DF2 = validación de la jugada, DF3 = fin de la partida (diagrama
 | `enviar` / `recibir` | `red.py` | conexión, texto / conexión, pendiente | `True` o `False` / `[mensajes, pendiente, conectado]` | — (Redes) |
 | `vista_a_texto` / `texto_a_vista` | `red.py` | vista / texto | texto / vista | — (Redes) |
 | `obtener_ip_local` | `red.py` | — | IP de la PC | — (Redes) |
+| `vigilar_conexion` | `red.py` | conexión | `True` o `False` (detecta si se corta la red) | — (Redes) |
 | `crear_socket` / `esperar_conexion` | `server.py` | — / socket | socket servidor / conexión o `None` | — (Redes) |
 | `recibir_jugada` | `server.py` | conexión, pendiente | `[mensajes, pendiente, conectado]` | — (Redes) |
 | `procesar_resultado` | `server.py` | estado, mensaje | `""` o mensaje de error | DF2 |
@@ -188,7 +200,7 @@ Las pruebas están en `tests/test_game_logic.py` y se ejecutan con `py -m unitte
 
 | Caso | Prueba |
 |---|---|
-| Valores inválidos `"a"`, `""`, `"2.5"`, `"-1"`, `0`, `6` | `TestValidacion` y `TestConversion` |
+| Valores inválidos `"a"`, `""`, `"2.5"`, `"-1"`, `"²"`, `0`, `6` | `TestValidacion` y `TestConversion` |
 | Espacio repetido | `test_validar_seleccion_repetida` y `test_no_permite_repetir_disparo` |
 | Texto inválido al disparar no gasta el turno | `test_disparo_con_texto_invalido_no_gasta_turno` |
 | Disparar fuera de turno | `test_no_se_puede_disparar_fuera_de_turno` |
@@ -237,9 +249,21 @@ como PNG de 64×64. Los nombres no se cambian porque `ui.py` los carga por nombr
 - Modo multijugador cliente-servidor con sockets TCP.
 - Se agregaron 29 pruebas automáticas y la demo de consola.
 
-## Video de avance
+## Cambios en la Fase 5
 
-https://drive.google.com/file/d/1C73dtOn2d8_j2R6lbsFigwLGXS482-rt/view?usp=sharing
+- Sonidos de 10 efectos, creados con `herramientas/generar_sonidos.py`. La tecla `M` los apaga.
+- Frases graciosas al acertar, fallar, perder el turno, ganar y perder.
+- Fuentes Orbitron y Exo 2, y botones del menú con efecto neón.
+- El juego se puede crear como `.exe` con `SpaceWaze.spec`.
+- `convertir_jugada` usa `try/except ValueError`, y `Ctrl + C` ya no termina con error.
+- Los mensajes de error dicen qué estuvo mal y qué escribir, también en el menú y al escribir la IP.
+- Las flechas saltan las columnas ya usadas.
+- Los dos jugadores ven la pantalla final aunque el otro salga primero.
+- El servidor rechaza a un tercer jugador y detecta si se corta la red.
+
+## Video demostrativo
+
+https://drive.google.com/file/d/1GHVOyJL-YWSD6b0WrfAPlX_Jcqv2pPEe/view?usp=sharing
 
 ## Licencia
 
@@ -262,7 +286,11 @@ que funciona. Cada integrante puede explicar su parte.
 | pygame-ce | pygame community | Gráficos del juego | LGPL |
 | RAPTOR | Martin C. Carlisle | Diagramas de `diseno/` | Uso libre |
 | Piskel | Piskel | Edición de los sprites | Apache 2.0 |
+| PyInstaller | PyInstaller Development Team | Crear el `.exe` | GPL con excepción para programas creados |
+| Orbitron | The Orbitron Project Authors | Títulos y botones | SIL Open Font License 1.1 |
+| Exo 2 | The Exo 2 Project Authors (Natanael Gama) | Textos del juego | SIL Open Font License 1.1 |
 | Sprites de `assets/sprites/` | Equipo Nova | Naves, láser, mira, fallo, ícono y explosión | Propios del proyecto |
+| Sonidos de `assets/sonidos/` | Equipo Nova | Efectos del juego, creados con `herramientas/generar_sonidos.py` | Propios del proyecto |
 
 ### Uso de IA
 
@@ -271,7 +299,7 @@ los casos revisamos el código, lo probamos y podemos explicarlo.
 
 | Integrante y parte | Herramienta | Para qué la usamos | Qué hicimos nosotros |
 |---|---|---|---|
-| José Paredes · `ui.py`, `juego.py` | Claude (Anthropic) | Propuso la división del trabajo y la estructura de archivos. Generó una primera versión de `ui.py` y `juego.py`, explicada paso a paso. Ayudó a instalar pygame-ce, a unir las ramas en GitHub y a adaptar el `server.py` al estado con diccionarios. | Escribí el código siguiendo los pasos, lo probé en cada etapa, jugué partidas completas y uní las partes del equipo en `main`. |
-| Dennis Toapanta · `game_logic.py`, `tests/`, `assets/`, README | [herramienta] y Claude (Anthropic) | [para qué la usó Dennis]. Claude adaptó `game_logic.py`, las pruebas y este README al estado con diccionarios y quitó la regla que revelaba la nave rival. | [qué hizo Dennis: por ejemplo, dibujó los sprites en Piskel, escribió la primera versión de la lógica y las pruebas, revisó los cambios]. |
-| Jhair Celi · `red.py`, `server.py`, `client.py`, `prueba_red.py` | [herramienta] | [para qué la usó Jhair: por ejemplo, el manejo de sockets no bloqueantes o la conversión de la vista a texto]. | [qué hizo Jhair: por ejemplo, probó la conexión entre dos PC, la desconexión y la prueba del protocolo]. |
+| José Paredes · `ui.py`, `juego.py` | Claude (Anthropic) | Propuso la división del trabajo y la estructura de archivos. Generó una primera versión de `ui.py` y `juego.py`, explicada paso a paso. Ayudó a instalar pygame-ce, a unir las ramas en GitHub y a adaptar el `server.py` al estado con diccionarios. En la Fase 5 revisó todo el código, propuso las correcciones de manejo de errores y mensajes, y ayudó con el guion del video. | Escribí el código siguiendo los pasos, lo probé en cada etapa, jugué partidas completas y uní las partes del equipo en `main`. En la Fase 5 revisé las correcciones, las apliqué y las probé en Windows. |
+| Dennis Toapanta · `game_logic.py`, `tests/`, `assets/`, README | Claude (Anthropic) | Apoyo para escribir `game_logic.py` y las pruebas. Claude adaptó `game_logic.py`, las pruebas y este README al estado con diccionarios y quitó la regla que revelaba la nave rival. | Revisé los cambios, ejecuté las pruebas hasta que pasaron todas y puedo explicar `game_logic.py` y las pruebas. |
+| Jhair Celi · `red.py`, `server.py`, `client.py`, `prueba_red.py` | Claude (Anthropic) | Apoyo con los sockets: la conexión sin congelar la ventana, el envío de mensajes y la conversión de la vista a texto. | Probé la conexión entre dos PC y la desconexión, ejecuté `prueba_red.py` y puedo explicar `red.py`, `server.py` y `client.py`. |
 | Equipo · Fase 3 | Asistente de IA (OpenCode) | Apoyo para pasar la lógica a funciones, escribir las pruebas y ordenar el README. | Comprobamos los nombres y mensajes con los diagramas `.rap` y ejecutamos las pruebas hasta verlas todas en `ok`. |

@@ -560,7 +560,10 @@ def leer_eleccion(evento, zona, seleccion, usadas):
             return mover_seleccion(seleccion, 1, usadas)
         if es_confirmar(evento) or evento.key in [pygame.K_ESCAPE, pygame.K_m]:
             return ""
-        return evento.unicode.strip()
+        texto = evento.unicode.strip()
+        if not texto.isprintable():
+            return ""
+        return texto
     return ""
 
 
